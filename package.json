@@ -1,0 +1,50 @@
+{
+  "name": "rutavoz",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "predev": "node scripts/copy-map-worker.mjs",
+    "prebuild": "node scripts/copy-map-worker.mjs",
+    "build:graph": "node --max-old-space-size=6144 --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-graph.ts",
+    "check:graph": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-graph.ts public/maps/sevilla-graph.bin.gz",
+    "build:addresses": "node --max-old-space-size=6144 --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-addresses.ts",
+    "check:addresses": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-addresses.ts public/maps/sevilla-addresses.bin.gz public/maps/sevilla-graph.bin.gz"
+  },
+  "dependencies": {
+    "@clerk/localizations": "^4.29.2",
+    "@clerk/nextjs": "^7.12.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@googlemaps/js-api-loader": "^2.1.3",
+    "@protomaps/basemaps": "^5.7.2",
+    "@tesseract.js-data/spa": "^1.0.0",
+    "lucide-react": "^1.88.0",
+    "maplibre-gl": "^6.21.0",
+    "next": "16.5.0",
+    "pmtiles": "^4.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tesseract.js": "^7.0.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/google.maps": "^3.67.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "pbf": "^5.2.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

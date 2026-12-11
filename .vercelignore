@@ -1,0 +1,7 @@
+# Lo que Vercel no necesita: se instala y compila allí.
+node_modules
+.next
+coverage
+*.tsbuildinfo
+.env*
+.clerk
