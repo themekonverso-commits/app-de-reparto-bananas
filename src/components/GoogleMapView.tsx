@@ -1,17 +1,21 @@
 "use client";
 
-import { Layers } from "lucide-react";
+import { Layers, LocateFixed } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GOOGLE_MAP_ID, type GoogleLibs } from "@/lib/googleMaps";
 import { useIsDark, useMapPrefs } from "@/lib/mapPrefs";
 import { BRAND } from "@/lib/mapStyle";
+import { myLocationDot, type MyLocation } from "@/lib/useMyLocation";
 import { useRouteShape } from "@/lib/useRouteShape";
 import MapLayersSheet from "./MapLayersSheet";
 
 /** Mapa de Google para planificar: calles, negocios y tráfico de Google con nuestras paradas y recorrido. */
-export default function GoogleMapView({ libs }: { libs: GoogleLibs }) {
+export default function GoogleMapView({ libs, me }: { libs: GoogleLibs; me: MyLocation | null }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
+  const meRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
+  /** Sin paradas, el mapa se centra en ti la primera vez que se sabe dónde estás. */
+  const centeredOnMe = useRef(false);
   const mapType = useMapPrefs((st) => st.type);
   const traffic = useMapPrefs((st) => st.traffic);
   const dark = useIsDark();
@@ -27,8 +31,9 @@ export default function GoogleMapView({ libs }: { libs: GoogleLibs }) {
       center: { lat: 37.389, lng: -5.9845 },
       zoom: 12,
       disableDefaultUI: true,
-      zoomControl: true,
-      gestureHandling: "cooperative",
+      // Sin botones de zoom; el mapa se mueve con un dedo y se amplía pellizcando con dos.
+      zoomControl: false,
+      gestureHandling: "greedy",
       clickableIcons: true,
     });
     // Hasta el primer «idle» el mapa vectorial ignora el encuadre: se usa a partir de ahí.
@@ -98,6 +103,35 @@ export default function GoogleMapView({ libs }: { libs: GoogleLibs }) {
     map.fitBounds({ south: Math.min(...lats), north: Math.max(...lats), west: Math.min(...lngs), east: Math.max(...lngs) }, 40);
   }, [map, pointKey]);
 
+  // Tu posición: un punto azul que se mueve contigo.
+  useEffect(() => {
+    if (!map) return;
+    if (!me) {
+      if (meRef.current) meRef.current.map = null;
+      meRef.current = null;
+      return;
+    }
+    const position = { lat: me.lat, lng: me.lng };
+    if (!meRef.current) {
+      const dot = myLocationDot();
+      dot.style.transform = "translateY(50%)"; // el marcador se ancla por abajo: así el punto queda centrado
+      meRef.current = new libs.marker.AdvancedMarkerElement({ map, position, content: dot, title: "Tu ubicación", zIndex: 2000 });
+    } else meRef.current.position = position;
+    if (!centeredOnMe.current && !pointKey) {
+      centeredOnMe.current = true;
+      map.panTo(position);
+      map.setZoom(15);
+    }
+  }, [map, me, libs, pointKey]);
+
+  useEffect(
+    () => () => {
+      if (meRef.current) meRef.current.map = null;
+      meRef.current = null;
+    },
+    [map],
+  );
+
   return (
     <div className="relative h-72 w-full overflow-hidden rounded-xl bg-[#e8ece9] shadow-sm">
       <div ref={container} className="h-full w-full" />
@@ -106,6 +140,20 @@ export default function GoogleMapView({ libs }: { libs: GoogleLibs }) {
           <Layers className="h-5 w-5" aria-hidden />
         </MapToggle>
       </div>
+      {me && (
+        <div className="absolute right-2 top-2">
+          <MapToggle
+            on={false}
+            onClick={() => {
+              map?.panTo({ lat: me.lat, lng: me.lng });
+              if ((map?.getZoom() ?? 0) < 15) map?.setZoom(15);
+            }}
+            label="Centrar en mi ubicación"
+          >
+            <LocateFixed className="h-5 w-5" aria-hidden />
+          </MapToggle>
+        </div>
+      )}
       {layers && <MapLayersSheet onClose={() => setLayers(false)} />}
     </div>
   );

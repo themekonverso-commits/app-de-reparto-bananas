@@ -7,8 +7,6 @@ import type { LatLng } from "./types";
  * `api=1` es obligatorio; el número de paradas intermedias depende de dónde se abra
  * el enlace: hasta 3 en navegadores móviles y hasta 9 en el resto. Usamos 3 para
  * que funcione siempre en el móvil. Sin `origin`, Google usa la ubicación actual.
- *
- * Waze (developers.google.com/waze/deeplinks): un solo destino por enlace.
  */
 export const GOOGLE_MAX_WAYPOINTS = 3;
 
@@ -28,8 +26,4 @@ export function googleMapsUrl(stops: LatLng[]): string {
   });
   if (waypoints.length > 0) params.set("waypoints", waypoints.map(coord).join("|"));
   return `https://www.google.com/maps/dir/?${params.toString()}`;
-}
-
-export function wazeUrl(destination: LatLng): string {
-  return `https://waze.com/ul?ll=${coord(destination)}&navigate=yes`;
 }

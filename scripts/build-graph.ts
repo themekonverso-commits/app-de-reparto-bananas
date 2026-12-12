@@ -1,10 +1,14 @@
 /**
  * Construye el grafo de calles de RutaVoz a partir de un extracto .osm.pbf de OpenStreetMap.
  *
- *   node --max-old-space-size=6144 scripts/build-graph.ts <entrada.osm.pbf> <salida.bin.gz> [minLng,minLat,maxLng,maxLat]
+ *   node --max-old-space-size=6144 scripts/build-graph.ts <entrada.osm.pbf> <salida.bin.gz> [minLng,minLat,maxLng,maxLat] [car|bike|foot]
+ *
+ * El último argumento es para quién es la red: coche o moto (por defecto), bici o patín, o a pie.
+ * Cada una sale en su archivo, con el mismo formato: la de bici añade carriles bici y sigue los
+ * sentidos de circulación; la de a pie añade aceras, calles peatonales y escaleras y no tiene sentidos.
  *
  * Pasos:
- *  1. Lee las vías por las que puede circular un coche (highway=…), su sentido y su velocidad.
+ *  1. Lee las vías por las que se puede circular (highway=…), su sentido y su velocidad.
  *  2. Lee las coordenadas de los nodos que usan esas vías.
  *  3. Recorta a la zona pedida, parte las vías en tramos entre cruces y simplifica su forma.
  *  4. Se queda con la red principal conectada (evita que una parada caiga en un aparcamiento aislado).
@@ -18,9 +22,9 @@ import { gzipSync } from "node:zlib";
 import { encodeGraph, FLAG_ROUNDABOUT, MAX_SEGMENT_TIME, NO_ACCESS, ROAD_CLASSES, type RoadGraph } from "../src/lib/graph/format.ts";
 import { forEachGroupItem, osmDataBlocks, readBlock, Vec } from "./lib/osm-pbf.ts";
 
-const [input, output, bboxArg = "-6.6,36.8,-4.6,38.25"] = process.argv.slice(2);
-if (!input || !output) {
-  console.error("Uso: node scripts/build-graph.ts <entrada.osm.pbf> <salida.bin.gz> [minLng,minLat,maxLng,maxLat]");
+const [input, output, bboxArg = "-6.6,36.8,-4.6,38.25", profile = "car"] = process.argv.slice(2);
+if (!input || !output || !["car", "bike", "foot"].includes(profile)) {
+  console.error("Uso: node scripts/build-graph.ts <entrada.osm.pbf> <salida.bin.gz> [minLng,minLat,maxLng,maxLat] [car|bike|foot]");
   process.exit(1);
 }
 const BBOX = bboxArg.split(",").map(Number) as [number, number, number, number];
@@ -127,6 +131,139 @@ function wayRule(tags: Map<string, string>): WayRule | null {
   return { speed, dir, name: wayName(tags, hw), flags };
 }
 
+// ---------------------------------------------------------------- reglas a pie y en bici
+
+/** Tipo de vía para las indicaciones: las que no son de coche se guardan como peatonal o como camino. */
+function activeFlags(hw: string, roundabout: boolean): number {
+  const cls = hw === "pedestrian" ? "living_street" : (ROAD_CLASSES as readonly string[]).includes(hw) ? hw : "path";
+  return ROAD_CLASSES.indexOf(cls as (typeof ROAD_CLASSES)[number]) | (roundabout ? FLAG_ROUNDABOUT : 0);
+}
+
+const NO_VALUES = new Set(["no", "private", "use_sidepath", "agricultural", "forestry", "emergency", "military"]);
+const YES_VALUES = new Set(["yes", "designated", "permissive", "official", "destination", "customers", "delivery"]);
+
+/** Velocidad andando (km/h) por tipo de vía; las vías con coches cuentan algo más lentas para preferir aceras y calles peatonales. */
+const WALK_SPEED: Record<string, number> = {
+  footway: 4.8,
+  pedestrian: 4.8,
+  path: 4.6,
+  steps: 2.5,
+  living_street: 4.8,
+  residential: 4.7,
+  service: 4.6,
+  unclassified: 4.5,
+  road: 4.5,
+  tertiary: 4.5,
+  tertiary_link: 4.5,
+  secondary: 4.4,
+  secondary_link: 4.4,
+  primary: 4.3,
+  primary_link: 4.3,
+  cycleway: 4.0,
+  trunk: 4.2,
+  trunk_link: 4.2,
+};
+
+/** A pie: cualquier calle con acera o peatonal, en los dos sentidos. Nunca autovías. */
+function footRule(tags: Map<string, string>): WayRule | null {
+  const hw = tags.get("highway");
+  if (!hw || !(hw in WALK_SPEED)) return null;
+  // De una zona peatonal dibujada como superficie (plaza) se usa el borde.
+  if (tags.get("area") === "yes" && hw !== "pedestrian" && hw !== "footway") return null;
+  const foot = tags.get("foot");
+  if (foot !== undefined && NO_VALUES.has(foot)) return null;
+  if (foot === undefined || !YES_VALUES.has(foot)) {
+    const access = tags.get("access");
+    if (access !== undefined && NO_VALUES.has(access)) return null;
+    // Carreteras rápidas: solo si tienen acera.
+    if (hw === "trunk" || hw === "trunk_link") {
+      const sidewalk = tags.get("sidewalk") ?? tags.get("sidewalk:both") ?? tags.get("sidewalk:right") ?? tags.get("sidewalk:left");
+      if (!sidewalk || sidewalk === "no" || sidewalk === "none") return null;
+    }
+    if (tags.get("motorroad") === "yes") return null;
+  }
+  return { speed: WALK_SPEED[hw], dir: 0, name: tags.get("name")?.trim() ?? "", flags: activeFlags(hw, false) };
+}
+
+/** Velocidad en bici o patín (km/h); en avenidas sin carril bici se cuenta más lento para preferir carriles y calles tranquilas. */
+const RIDE_SPEED: Record<string, number> = {
+  cycleway: 16,
+  residential: 14,
+  living_street: 10,
+  unclassified: 14,
+  road: 12,
+  tertiary: 14,
+  tertiary_link: 13,
+  secondary: 12.5,
+  secondary_link: 12,
+  primary: 11,
+  primary_link: 11,
+  service: 11,
+  path: 10,
+  trunk: 11,
+  trunk_link: 11,
+};
+/** Por donde no se puede ir montado se va con la bici de la mano (por las calles peatonales, montado pero despacio). */
+const PUSH_SPEED: Record<string, number> = { pedestrian: 8, footway: 4.5, path: 4.5, steps: 1.5 };
+/** Acera bici o senda compartida: montado, pero despacio. */
+const SHARED_SPEED = 12;
+
+/** Bici y patín: calles, carriles bici y sendas; respeta los sentidos salvo donde la bici puede ir a contramano. */
+function bikeRule(tags: Map<string, string>): WayRule | null {
+  const hw = tags.get("highway");
+  if (!hw || (!(hw in RIDE_SPEED) && !(hw in PUSH_SPEED))) return null;
+  const pushable = hw in PUSH_SPEED;
+  if (tags.get("area") === "yes" && hw !== "pedestrian" && hw !== "footway") return null;
+  const bicycle = tags.get("bicycle");
+  const allowed = bicycle !== undefined && YES_VALUES.has(bicycle);
+  const banned = bicycle !== undefined && (NO_VALUES.has(bicycle) || bicycle === "dismount");
+
+  let speed: number;
+  if (pushable && hw !== "path") {
+    // Aceras, peatonales y escaleras: de la mano, salvo que estén señalizadas para bicis.
+    speed = allowed && hw !== "steps" ? SHARED_SPEED : PUSH_SPEED[hw];
+  } else if (hw === "path") {
+    speed = banned ? PUSH_SPEED.path : RIDE_SPEED.path;
+  } else {
+    if (banned) return null;
+    if ((hw === "trunk" || hw === "trunk_link") && !allowed) return null;
+    if (tags.get("motorroad") === "yes" && !allowed) return null;
+    speed = RIDE_SPEED[hw];
+    // Con carril bici en la propia calle se va como por un carril bici.
+    const lane = tags.get("cycleway") ?? tags.get("cycleway:both") ?? tags.get("cycleway:right") ?? tags.get("cycleway:left");
+    if (lane && lane !== "no" && lane !== "none" && lane !== "separate") speed = Math.max(speed, 15);
+  }
+  if (!allowed) {
+    for (const key of ["vehicle", "access"]) {
+      const v = tags.get(key);
+      if (v === undefined) continue;
+      if (NO_VALUES.has(v)) {
+        if (!pushable) return null; // calle cerrada a vehículos
+        if (key === "access") return null; // paso privado: tampoco andando
+      }
+      break;
+    }
+  }
+
+  const junction = tags.get("junction");
+  const roundabout = junction === "roundabout" || junction === "circular";
+  let dir: 0 | 1 | -1 = 0;
+  // De la mano o por una calle peatonal se va como un peatón: sin sentidos.
+  const riding = hw === "path" ? !banned : !pushable || (allowed && hw !== "steps" && hw !== "pedestrian");
+  if (riding) {
+    const ow = tags.get("oneway:bicycle") ?? tags.get("oneway");
+    if (ow === "yes" || ow === "1" || ow === "true") dir = 1;
+    else if (ow === "-1" || ow === "reverse") dir = -1;
+    else if (ow !== "no" && roundabout) dir = 1;
+    // Carril bici a contramano en una calle de sentido único.
+    const contraflow = [tags.get("cycleway"), tags.get("cycleway:left"), tags.get("cycleway:right"), tags.get("cycleway:both")].some((v) => v?.startsWith("opposite"));
+    if (dir !== 0 && tags.get("oneway:bicycle") === undefined && contraflow) dir = 0;
+  }
+  return { speed, dir, name: tags.get("name")?.trim() ?? "", flags: activeFlags(hw, roundabout && riding && !pushable) };
+}
+
+const ruleFor = profile === "foot" ? footRule : profile === "bike" ? bikeRule : wayRule;
+
 // ---------------------------------------------------------------- lectura del .osm.pbf
 
 const file = readFileSync(input);
@@ -162,7 +299,7 @@ for (const data of osmDataBlocks(file)) {
         if (rule === undefined) {
           const tags = new Map<string, string>();
           for (let i = 0; i < keys.length; i++) tags.set(strings[keys[i]], strings[vals[i]]);
-          rule = wayRule(tags);
+          rule = ruleFor(tags);
         }
         if (!rule) {
           pbf.skip(key & 7);
@@ -187,7 +324,7 @@ for (const data of osmDataBlocks(file)) {
 }
 wayRefStart.push(refs.length);
 const wayCount = wayRefStart.length - 1;
-log(`${wayCount.toLocaleString("es")} vías para coche, ${refs.length.toLocaleString("es")} referencias a nodos`);
+log(`${wayCount.toLocaleString("es")} vías ${profile === "foot" ? "para ir a pie" : profile === "bike" ? "para bici" : "para coche"}, ${refs.length.toLocaleString("es")} referencias a nodos`);
 
 // Paso 2: coordenadas de los nodos usados
 const uniq = Float64Array.from(refs.trimmed()).sort();

@@ -1,13 +1,14 @@
-import type { LatLng } from "../types";
+import type { LatLng, TravelMode } from "../types";
 import type { RoutePath } from "./router.ts";
 
 /** Mensajes entre la página y el Web Worker del motor de rutas. */
 export type RouterRequest =
-  | { id: number; type: "load" }
+  /** Descarga (si hace falta) y prepara el mapa de calles de ese modo (sin `mode`, el de coche). */
+  | { id: number; type: "load"; mode?: TravelMode }
   | { id: number; type: "matrix"; points: LatLng[] }
   | { id: number; type: "paths"; points: LatLng[] }
   /** Ruta desde donde está el vehículo; `heading` (grados) evita mandar a dar media vuelta sin necesidad. */
-  | { id: number; type: "route"; from: LatLng; heading: number | null; to: LatLng }
+  | { id: number; type: "route"; from: LatLng; heading: number | null; to: LatLng; mode?: TravelMode }
   /** Calle más cercana a cada punto (rumbo y nombre), para decir a qué lado queda cada portal. */
   | { id: number; type: "streets"; points: LatLng[] };
 

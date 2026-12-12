@@ -83,9 +83,11 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
 
 /**
  * Junta los resultados locales y los lugares. Si la consulta lleva número de portal
- * manda el Catastro; si no, el mejor resultado local va primero y luego los lugares.
+ * manda el Catastro; si no, el mejor resultado local va primero y luego los lugares
+ * (como mucho 4 si también hay calles, para que no las echen de la lista).
  */
 export function mergeResults(local: AddressResult[], places: AddressResult[], hasNumber: boolean, limit = 7): AddressResult[] {
-  const merged = hasNumber ? [...local, ...places] : [...local.slice(0, 1), ...places, ...local.slice(1)];
+  const shown = local.length > 1 ? places.slice(0, 4) : places;
+  const merged = hasNumber ? [...local, ...shown] : [...local.slice(0, 1), ...shown, ...local.slice(1)];
   return merged.slice(0, limit);
 }

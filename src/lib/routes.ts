@@ -101,7 +101,7 @@ export function groupRoutes(routes: SavedRoute[], today: Date): { title: string;
 
 /** Paradas de otra ruta para empezar una nueva: pendientes otra vez, con ids nuevos. */
 export function copyStops(stops: Stop[]): Stop[] {
-  return stops.map((s) => ({ ...s, id: newId(), done: false, outcome: undefined }));
+  return stops.map((s) => ({ ...s, id: newId(), done: false, outcome: undefined, failReason: undefined }));
 }
 
 type RoutesState = {

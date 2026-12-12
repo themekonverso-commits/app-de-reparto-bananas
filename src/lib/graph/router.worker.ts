@@ -4,6 +4,7 @@ import { decodeGraph } from "./format.ts";
 import { loadGraphBytes } from "./load.ts";
 import type { MatrixResponse, PathsResponse, RouterRequest, RouterResponse, StreetsResponse } from "./protocol.ts";
 import { RoadRouter, type Snap } from "./router.ts";
+import type { TravelMode } from "../types";
 
 // Tipo mínimo del ámbito del worker (la librería "webworker" de TypeScript choca con "dom").
 const ctx = self as unknown as {
@@ -11,20 +12,24 @@ const ctx = self as unknown as {
   postMessage(message: RouterResponse): void;
 };
 
-let routerPromise: Promise<RoadRouter> | null = null;
+/** Un motor por forma de ir; cada uno se carga la primera vez que hace falta. */
+const routers: Partial<Record<TravelMode, Promise<RoadRouter>>> = {};
 
-function getRouter(): Promise<RoadRouter> {
-  routerPromise ??= loadGraphBytes().then((bytes) => new RoadRouter(decodeGraph(bytes)));
+function getRouter(mode: TravelMode = "car"): Promise<RoadRouter> {
+  const promise = (routers[mode] ??= loadGraphBytes(mode).then((bytes) => new RoadRouter(decodeGraph(bytes))));
   // Si falla (p. ej. sin conexión), se reintenta en la siguiente petición.
-  routerPromise.catch(() => (routerPromise = null));
-  return routerPromise;
+  promise.catch(() => {
+    if (routers[mode] === promise) delete routers[mode];
+  });
+  return promise;
 }
 
 ctx.onmessage = async (event) => {
   const req = event.data;
   let reply: RouterResponse;
   try {
-    const router = await getRouter();
+    // Planificar (tiempos, recorrido, lado de la calle) va siempre con el de coche; navegar, con el del modo elegido.
+    const router = await getRouter(req.type === "route" || req.type === "load" ? req.mode : "car");
     let result: unknown = null;
     if (req.type === "matrix") {
       const snaps = req.points.map((p) => router.snap(p));

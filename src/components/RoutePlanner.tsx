@@ -253,7 +253,7 @@ export default function RoutePlanner() {
 
         <section className="rounded-xl bg-white p-3 shadow-sm">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">Añadir parada</p>
-          <AddressSearch placeholder="Calle y número, p. ej. Feria 45" onPick={addFromSearch} near={st.start?.location} scan />
+          <AddressSearch placeholder="Calle y número, o el nombre del sitio" onPick={addFromSearch} near={st.start?.location} scan />
         </section>
 
         {error && (

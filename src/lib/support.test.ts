@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atTime, computeEtas, windowStatus } from "./eta";
 import { buildMatrix, planMatrixBlocks, type FetchBlock } from "./matrix";
-import { googleMapsUrl, wazeUrl } from "./navigation";
+import { googleMapsUrl } from "./navigation";
 import { UNREACHABLE_SECONDS, type LatLng } from "./types";
 
 const p = (lat: number, lng: number): LatLng => ({ lat, lng });
@@ -26,10 +26,6 @@ describe("navigation", () => {
     expect(() => googleMapsUrl([p(1, 1), p(2, 2), p(3, 3), p(4, 4)])).not.toThrow();
     expect(() => googleMapsUrl([p(1, 1), p(2, 2), p(3, 3), p(4, 4), p(5, 5)])).toThrow(/3/);
     expect(() => googleMapsUrl([])).toThrow();
-  });
-
-  it("genera el enlace de Waze a un único destino", () => {
-    expect(wazeUrl(p(37.3891, -5.9845))).toBe("https://waze.com/ul?ll=37.389100,-5.984500&navigate=yes");
   });
 });
 

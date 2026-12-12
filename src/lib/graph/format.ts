@@ -36,6 +36,8 @@ export const ROAD_CLASSES = [
   "living_street",
   "service",
   "road",
+  // Solo en las redes de a pie y de bici: aceras, sendas, carriles bici y escaleras.
+  "path",
 ] as const;
 export type RoadClass = (typeof ROAD_CLASSES)[number];
 /** segFlags: los 4 bits bajos son el índice en ROAD_CLASSES. */

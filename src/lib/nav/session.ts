@@ -76,7 +76,7 @@ export class NavSession {
     if (this.state.target) this.set({ phase: "arrived" });
   }
 
-  /** Vuelve a intentar la ruta (tras "no hay camino"). */
+  /** Vuelve a pedir la ruta desde donde se está (tras "no hay camino" o al cambiar de coche a bici o a pie). */
   retry(): void {
     if (this.state.target && this.state.fix) void this.fetchRoute(this.state.fix, false);
   }
@@ -130,7 +130,7 @@ export class NavSession {
     if (id !== this.request) return; // el destino cambió mientras tanto
     if (!path) {
       if (reroute) return this.set({ rerouting: false }); // se sigue con la ruta anterior y se reintenta luego
-      return this.set({ phase: "no-route", error: error ?? "No hay camino por carretera hasta esta parada." });
+      return this.set({ phase: "no-route", error: error ?? "No hay camino hasta esta parada." });
     }
     const route = buildRoute(path, goal);
     this.tracker = new NavTracker(route);

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronRight, NotebookPen, Play } from "lucide-react";
-import { GOOGLE_MAX_WAYPOINTS, googleMapsUrl, wazeUrl } from "@/lib/navigation";
+import { GOOGLE_MAX_WAYPOINTS, googleMapsUrl } from "@/lib/navigation";
 import { pendingStops } from "@/lib/route";
 import { useRoute } from "@/lib/store";
 import { stopDetails } from "@/lib/stopInfo";
@@ -31,15 +31,7 @@ export default function NextStopBar({ onNavigate }: { onNavigate: () => void }) 
         <button onClick={onNavigate} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3.5 text-base font-bold text-white shadow-sm">
           <Play className="h-5 w-5 fill-current" aria-hidden /> Iniciar navegación
         </button>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          <a
-            href={wazeUrl(next.location)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg bg-[#33ccff] py-3 text-center text-sm font-semibold text-[#0b2b3a]"
-          >
-            Waze
-          </a>
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <a
             href={googleMapsUrl([next.location])}
             target="_blank"

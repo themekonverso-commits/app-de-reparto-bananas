@@ -1,14 +1,16 @@
 "use client";
 
-import { Car, Cctv, Check, Layers, CornerUpLeft, Crosshair, Ellipsis, Flag, Hourglass, LogOut, MapPin, NotebookPen, Package, SatelliteDish, SkipForward, TriangleAlert, Volume2, VolumeX, X } from "lucide-react";
-import { Map as MapLibreMap, Marker, type GeoJSONSource } from "maplibre-gl";
+import { Bike, CarFront, Cctv, Check, ChevronLeft, ChevronRight, Layers, CornerUpLeft, Crosshair, Ellipsis, Flag, FlaskConical, Footprints, Hourglass, LogOut, MapPin, Navigation, NotebookPen, Package, SatelliteDish, SkipForward, TriangleAlert, Undo2, Volume2, VolumeX, X } from "lucide-react";
+import { LngLatBounds, Map as MapLibreMap, Marker, type GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import FailReasonSheet from "./FailReasonSheet";
 import MapLayersSheet from "./MapLayersSheet";
 import { useGoogleMaps } from "@/lib/googleMaps";
 import { tiltFor, useMapPrefs, useNavIconStyle } from "@/lib/mapPrefs";
 import { nearestStreets, routeFrom } from "@/lib/graph/client";
+import { metersBetween } from "@/lib/graph/router";
 import { buildStyle, openArchive } from "@/lib/mapStyle";
 import type { Fix, NavProgress } from "@/lib/nav/engine";
 import { groupStops, groupSummary, houseNumber, placeItems, type GroupItem } from "@/lib/nav/group";
@@ -18,18 +20,20 @@ import { formatDistance, stepText, type NavRoute, type NavStep } from "@/lib/nav
 import { say, setMuted, stopSpeaking } from "@/lib/nav/voice";
 import { maneuverArrow, NAV_COLORS, splitRoute } from "@/lib/nav/routeArt";
 import { annotateRoute, limitAt, loadSpeedData, nextRadar, type RouteRadar, type RouteSpeed } from "@/lib/nav/speedData";
-import { navIconSvg, radarElement } from "@/lib/nav/navIcons";
+import { navIconSvg, radarElement, stopPinElement } from "@/lib/nav/navIcons";
 import { getStoredMap } from "@/lib/offlineMap";
 import { formatDuration, formatTime, pendingStops } from "@/lib/route";
 import { useRoute } from "@/lib/store";
 import { stopDetails } from "@/lib/stopInfo";
-import type { LatLng, Stop } from "@/lib/types";
+import { TRAVEL_MODES, type LatLng, type Stop, type TravelMode } from "@/lib/types";
 
 const GoogleNavMap = dynamic(() => import("./GoogleNavMap"), { ssr: false });
 
 /** En el modo simulado, segundos de ruta que avanza cada tic de 250 ms (×4 la velocidad real). */
 const SIM_STEP_S = 1;
 const MUTE_KEY = "rutavoz-muted";
+/** Las demás paradas pendientes a menos de esto de ti salen en el mapa mientras navegas. */
+const NEARBY_M = 500;
 
 type Target = { key: string; location: LatLng; label: string; stops: Stop[]; street: string; home: boolean };
 
@@ -51,7 +55,10 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
   const updateStop = useRoute((s) => s.updateStop);
   const moveStop = useRoute((s) => s.moveStop);
 
-  const [session] = useState(() => new NavSession(routeFrom, say));
+  // La ruta se pide para el modo elegido en ese momento (coche o moto, bici o patín, a pie).
+  const [session] = useState(() => new NavSession((from, heading, to) => routeFrom(from, heading, to, useMapPrefs.getState().mode), say));
+  const mode = useMapPrefs((s) => s.mode);
+  const driving = mode === "car";
   const nav = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 
   const [simulate, setSimulate] = useState(false);
@@ -64,6 +71,22 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
   const [locked, setLocked] = useState<{ key: string; ids: string[]; street: string } | null>(null);
   const [items, setItems] = useState<{ key: string; list: GroupItem[] } | null>(null);
   const [homeReached, setHomeReached] = useState(false);
+  /** Parada que se está mirando con las flechas (o tocando su punto en el mapa), distinta del destino. */
+  const [viewId, setViewId] = useState<string | null>(null);
+  /** Paradas de las que se está apuntando por qué no se entregaron. */
+  const [failing, setFailing] = useState<Stop[] | null>(null);
+  /** Aviso de lo último que se marcó, con «Deshacer». */
+  const [toast, setToast] = useState<{ ids: string[]; text: string } | null>(null);
+  /** Alto del panel de abajo: lo que flota sobre el mapa (velocímetro, «Volver a centrar») va justo encima. */
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelH, setPanelH] = useState(210);
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setPanelH(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // ---- Destino actual: el grupo fijado si le quedan entregas; si no, la siguiente calle; al final, volver.
   const pending = pendingStops(stops);
@@ -80,18 +103,41 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
   }
   const finished = target === null;
 
+  // ---- Las demás paradas: con las flechas se repasan todas en orden, y las que quedan a menos
+  // de 500 m de ti salen en el mapa, para marcarlas sin cambiar de destino.
+  const targetIds = new Set(target?.stops.map((s) => s.id));
+  const viewing = (viewId !== null && !targetIds.has(viewId) && stops.find((s) => s.id === viewId)) || null;
+  /** Orden de repaso: cada parada por su id, y null donde va el destino actual. */
+  const order: (string | null)[] = [];
+  for (const s of stops) {
+    if (!targetIds.has(s.id)) order.push(s.id);
+    else if (!order.includes(null)) order.push(null);
+  }
+  if (!order.includes(null)) order.push(null);
+  const orderPos = order.indexOf(viewing ? viewing.id : null);
+  const numberOf = (s: Stop) => stops.findIndex((x) => x.id === s.id) + 1;
+  const here: LatLng | null = nav.fix ? { lat: nav.fix.lat, lng: nav.fix.lng } : null;
+  const metersTo = (s: Stop) => (here ? metersBetween(here.lat, here.lng, s.location.lat, s.location.lng) : null);
+  const nearby = here ? pending.filter((s) => !targetIds.has(s.id) && (metersTo(s) ?? Infinity) <= NEARBY_M) : [];
+  const mapStops: MapStop[] = [...nearby, ...(viewing && !nearby.some((s) => s.id === viewing.id) ? [viewing] : [])].map((s) => ({
+    id: s.id,
+    location: s.location,
+    label: String(numberOf(s)),
+    done: s.done,
+  }));
+
   // ---- Límites de velocidad y radares de la ruta (datos propios de OpenStreetMap).
   const [routeSpeed, setRouteSpeed] = useState<{ route: NavRoute; speed: RouteSpeed } | null>(null);
   useEffect(() => {
     const r = nav.route;
-    if (!r) return;
+    if (!r || !driving) return; // límites y radares solo cuentan en coche
     let cancelled = false;
     loadSpeedData().then((d) => !cancelled && d && setRouteSpeed({ route: r, speed: annotateRoute(r, d) }));
     return () => {
       cancelled = true;
     };
-  }, [nav.route]);
-  const speedInfo = routeSpeed && routeSpeed.route === nav.route ? routeSpeed.speed : null;
+  }, [nav.route, driving]);
+  const speedInfo = driving && routeSpeed && routeSpeed.route === nav.route ? routeSpeed.speed : null;
   const along = nav.route && nav.progress && nav.progress.distanceFromRoute < 30 ? nav.progress.along : null;
   const limit = speedInfo && along !== null ? limitAt(nav.route!, speedInfo, along) : null;
   const radar = speedInfo && along !== null && nav.phase === "driving" ? nextRadar(speedInfo, along) : null;
@@ -245,12 +291,51 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
 
   useEffect(() => () => stopSpeaking(), []);
 
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(id);
+  }, [toast]);
+
   // ---- Acciones.
-  function mark(stop: Stop, outcome: "delivered" | "failed") {
-    updateStop(stop.id, { done: true, outcome });
+  /** Pasa a mirar otra parada (null = volver al destino actual); el mapa deja de seguirte para enseñarla. */
+  function view(id: string | null) {
+    setViewId(id);
+    setFollow(id === null);
   }
-  function markAll(list: Stop[], outcome: "delivered" | "failed") {
-    for (const s of list) mark(s, outcome);
+  const browse = (dir: 1 | -1) => {
+    const next = order[orderPos + dir];
+    if (next !== undefined) view(next);
+  };
+  function mark(list: Stop[], outcome: "delivered" | "failed", reason?: string) {
+    for (const s of list) updateStop(s.id, { done: true, outcome, failReason: outcome === "failed" && reason ? reason : undefined });
+    const many = list.length > 1;
+    const what = many ? `${list.length} paradas` : `Parada ${numberOf(list[0])}`;
+    setToast({ ids: list.map((s) => s.id), text: `${what}: ${outcome === "delivered" ? "entregada" : "no entregada"}${many ? "s" : ""}` });
+    if (viewId !== null && list.some((s) => s.id === viewId)) view(null);
+  }
+  /** «No entregado»: antes de marcarla se pregunta el motivo. */
+  const fail = (list: Stop[]) => setFailing(list);
+  function undo(ids: string[]) {
+    for (const id of ids) updateStop(id, { done: false, outcome: undefined, failReason: undefined });
+    setToast(null);
+  }
+  /** Una parada ya hecha vuelve a estar pendiente: queda la siguiente, sin cortar el trayecto actual. */
+  function reopen(stop: Stop) {
+    const all = useRoute.getState().stops;
+    const from = all.findIndex((s) => s.id === stop.id);
+    const lastTarget = target ? all.findLastIndex((s) => targetIds.has(s.id)) : -1;
+    updateStop(stop.id, { done: false, outcome: undefined, failReason: undefined });
+    if (lastTarget >= 0 && from >= 0) moveStop(stop.id, from < lastTarget ? lastTarget : lastTarget + 1);
+    setToast(null);
+    view(null);
+  }
+  /** Cambia el destino a la parada que se está mirando: pasa a ser la primera pendiente. */
+  function navigateTo(stop: Stop) {
+    setLocked(null);
+    const firstPending = useRoute.getState().stops.findIndex((s) => !s.done);
+    moveStop(stop.id, Math.max(0, firstPending));
+    view(null);
   }
   function skip() {
     if (!target || target.home) return;
@@ -263,10 +348,16 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
     stopSpeaking();
     onExit();
   }
+  /** Cambia cómo se va y recalcula la ruta desde donde estás. */
+  function changeMode(next: TravelMode) {
+    if (next === mode) return;
+    useMapPrefs.getState().set({ mode: next });
+    say(`Ruta ${TRAVEL_MODES.find((m) => m.id === next)?.spoken ?? ""}`, true);
+    session.retry();
+  }
 
   const arrived = nav.phase === "arrived";
   const gpsProblem = !simulate && !("geolocation" in navigator) ? "Este navegador no da la ubicación. Prueba el modo simulado." : gpsError;
-  const doneCount = stops.filter((s) => s.done).length;
   // La lista se calculó al llegar: se cruza con las paradas de ahora (las ya marcadas desaparecen).
   const groupItems =
     target && items?.key === target.key
@@ -284,6 +375,11 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
         fix={nav.fix}
         targets={target?.stops ?? (target ? [{ location: target.location, label: target.label }] : [])}
         radars={speedInfo?.radars ?? NO_RADARS}
+        stops={mapStops}
+        selectedId={viewing?.id ?? null}
+        onPickStop={view}
+        focus={viewing?.location ?? null}
+        bottomInset={panelH}
         follow={follow}
         onUserMove={() => setFollow(false)}
       />
@@ -292,13 +388,16 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
       <div className="pointer-events-none absolute inset-x-0 top-0 p-3">
         <div className="pointer-events-auto mx-auto max-w-md">
           <Banner state={nav} finished={finished} gpsError={gpsProblem} target={target} />
-          <div className="mt-2 flex justify-end gap-2">
-            <RoundButton label={muted ? "Activar voz" : "Silenciar voz"} onClick={() => setMutedState((m) => !m)}>
-              {muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}
-            </RoundButton>
-            <RoundButton label={simulate ? "Usar GPS real" : "Simular conducción"} onClick={() => setSimulate((v) => !v)} active={simulate}>
-              <Car className="h-5 w-5" aria-hidden />
-            </RoundButton>
+          <div className="mt-2 flex items-start justify-between gap-2">
+            <ModePicker mode={mode} onChange={changeMode} />
+            <div className="flex gap-2">
+              <RoundButton label={muted ? "Activar voz" : "Silenciar voz"} onClick={() => setMutedState((m) => !m)}>
+                {muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}
+              </RoundButton>
+              <RoundButton label={simulate ? "Usar GPS real" : "Simular el trayecto"} onClick={() => setSimulate((v) => !v)} active={simulate}>
+                <FlaskConical className="h-5 w-5" aria-hidden />
+              </RoundButton>
+            </div>
           </div>
           <div className="mt-2 flex justify-end">
             <RoundButton label="Capas del mapa" onClick={() => setLayers(true)}>
@@ -310,8 +409,9 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
 
       {!follow && (
         <button
-          onClick={() => setFollow(true)}
-          className="absolute bottom-[calc(13rem+env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#1a73e8] shadow-lg"
+          onClick={() => view(null)}
+          style={{ bottom: panelH + 12 }}
+          className="absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#1a73e8] shadow-lg"
         >
           <Crosshair className="h-4 w-4" aria-hidden /> Volver a centrar
         </button>
@@ -319,7 +419,7 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
 
       {/* Velocímetro y límite de la calle, abajo a la izquierda como en Google Maps. */}
       {nav.fix && !finished && (
-        <div className="pointer-events-none absolute left-3 bottom-[calc(13rem+env(safe-area-inset-bottom))] z-10 flex flex-col items-start gap-2">
+        <div style={{ bottom: panelH + 12 }} className="pointer-events-none absolute left-3 z-10 flex flex-col items-start gap-2">
           {radar && <RadarAlert distance={radar.distance} max={radar.max} />}
           <Speedometer speed={nav.fix.speed} limit={limit} />
         </div>
@@ -328,12 +428,37 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
       {layers && <MapLayersSheet navigation offline={gmaps.status !== "ready"} onClose={() => setLayers(false)} />}
 
       {/* Panel de abajo. */}
-      <div className="absolute inset-x-0 bottom-0 z-10">
+      <div ref={panelRef} className="absolute inset-x-0 bottom-0 z-10">
         <div className="mx-auto max-w-md rounded-t-2xl bg-white px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 shadow-[0_-6px_24px_rgba(0,0,0,0.15)]">
-          {finished ? (
-            <Finished stops={stops} onExit={exit} />
+          {toast && (
+            <p role="status" className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-neutral-900 px-3 py-2 text-sm text-white">
+              <span className="truncate">{toast.text}</span>
+              <button onClick={() => undo(toast.ids)} className="flex shrink-0 items-center gap-1 font-semibold text-amber-300">
+                <Undo2 className="h-4 w-4" aria-hidden /> Deshacer
+              </button>
+            </p>
+          )}
+          {viewing ? (
+            <>
+              <BrowseRow label={`Parada ${numberOf(viewing)} de ${stops.length}`} onPrev={orderPos > 0 ? () => browse(-1) : null} onNext={orderPos < order.length - 1 ? () => browse(1) : null} />
+              <ViewedStop
+                stop={viewing}
+                meters={metersTo(viewing)}
+                onDelivered={() => mark([viewing], "delivered")}
+                onFailed={() => fail([viewing])}
+                onReopen={() => reopen(viewing)}
+                onNavigate={() => navigateTo(viewing)}
+                onBack={() => view(null)}
+              />
+            </>
+          ) : finished ? (
+            <>
+              {stops.length > 0 && <BrowseRow label="Fin de la ruta" onPrev={orderPos > 0 ? () => browse(-1) : null} onNext={null} />}
+              <Finished stops={stops} onExit={exit} />
+            </>
           ) : target?.home ? (
             <>
+              {stops.length > 0 && <BrowseRow label="Vuelta a la salida" onPrev={orderPos > 0 ? () => browse(-1) : null} onNext={null} />}
               <Trip progress={nav.progress} now={nav.fix?.time ?? null} />
               <p className="mt-1 flex items-center gap-1.5 text-lg font-semibold">
                 <CornerUpLeft className="h-5 w-5 shrink-0" aria-hidden />
@@ -350,25 +475,23 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
             </>
           ) : target ? (
             <>
+              <BrowseRow
+                label={
+                  target.stops.length > 1
+                    ? `Paradas ${numberOf(target.stops[0])}–${numberOf(target.stops[0]) + target.stops.length - 1} de ${stops.length}`
+                    : `Parada ${numberOf(target.stops[0])} de ${stops.length}`
+                }
+                badge={target.stops.length > 1 ? `${target.stops.length} entregas en esta calle` : undefined}
+                onPrev={orderPos > 0 ? () => browse(-1) : null}
+                onNext={orderPos < order.length - 1 ? () => browse(1) : null}
+              />
               {!arrived && <Trip progress={nav.progress} now={nav.fix?.time ?? null} />}
-              <div className="mt-1 flex items-baseline justify-between gap-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">
-                  {target.stops.length > 1
-                    ? `Paradas ${doneCount + 1}–${doneCount + target.stops.length} de ${stops.length}`
-                    : `Parada ${doneCount + 1} de ${stops.length}`}
-                </p>
-                {target.stops.length > 1 && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
-                    {target.stops.length} entregas en esta calle
-                  </span>
-                )}
-              </div>
 
               {target.stops.length > 1 && arrived ? (
                 <GroupList
                   street={target.street}
                   items={groupItems ?? target.stops.map((stop) => ({ stop, number: houseNumber(stop.label), side: null, ahead: 0 }))}
-                  onMark={mark}
+                  onMark={(stop, outcome) => (outcome === "failed" ? fail([stop]) : mark([stop], outcome))}
                 />
               ) : target.stops.length > 1 ? (
                 <p className="truncate text-lg font-semibold">
@@ -384,21 +507,34 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
                 </>
               )}
 
+              {nearby.length > 0 && (
+                <div className="-mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5" aria-label="Otras paradas a menos de 500 metros">
+                  <span className="shrink-0 text-xs font-medium text-neutral-500">Cerca de ti:</span>
+                  {nearby.map((s) => (
+                    <button key={s.id} onClick={() => view(s.id)} className="flex shrink-0 items-center gap-1.5 rounded-full bg-brand-soft py-1 pl-1 pr-2.5 text-xs font-semibold text-brand-dark">
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] text-white">{numberOf(s)}</span>
+                      <span className="max-w-32 truncate">{shortLabel(s.label)}</span>
+                      <span className="font-medium text-brand-dark/70">{formatDistance(metersTo(s) ?? 0)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
                 {target.stops.length > 1 && !arrived ? (
                   <button onClick={() => session.arrive()} className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-brand py-3.5 font-semibold text-white">
                     <Package className="h-5 w-5" aria-hidden /> Ya estoy: ver entregas
                   </button>
                 ) : target.stops.length > 1 ? (
-                  <button onClick={() => markAll(target.stops, "delivered")} className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-brand py-3.5 font-semibold text-white">
+                  <button onClick={() => mark(target.stops, "delivered")} className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-brand py-3.5 font-semibold text-white">
                     <Check className="h-5 w-5" aria-hidden /> Todas entregadas
                   </button>
                 ) : (
                   <>
-                    <button onClick={() => mark(target.stops[0], "delivered")} className="flex items-center justify-center gap-1.5 rounded-xl bg-brand py-3.5 text-lg font-bold text-white">
+                    <button onClick={() => mark([target.stops[0]], "delivered")} className="flex items-center justify-center gap-1.5 rounded-xl bg-brand py-3.5 text-lg font-bold text-white">
                       <Check className="h-5 w-5" strokeWidth={3} aria-hidden /> Entregado
                     </button>
-                    <button onClick={() => mark(target.stops[0], "failed")} className="flex items-center justify-center gap-1.5 rounded-xl bg-red-50 py-3.5 font-semibold text-red-800">
+                    <button onClick={() => fail([target.stops[0]])} className="flex items-center justify-center gap-1.5 rounded-xl bg-red-50 py-3.5 font-semibold text-red-800">
                       <X className="h-5 w-5" aria-hidden /> No entregado
                     </button>
                   </>
@@ -409,7 +545,104 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
           ) : null}
         </div>
       </div>
+
+      {failing && (
+        <FailReasonSheet
+          title={failing.length > 1 ? `${failing.length} entregas` : failing[0].label}
+          onConfirm={(reason) => {
+            mark(failing, "failed", reason);
+            setFailing(null);
+          }}
+          onCancel={() => setFailing(null)}
+        />
+      )}
     </div>
+  );
+}
+
+/** Flechas para repasar las paradas (anterior / siguiente) sin cambiar de destino. */
+function BrowseRow({ label, badge, onPrev, onNext }: { label: string; badge?: string; onPrev: (() => void) | null; onNext: (() => void) | null }) {
+  const arrow = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-800 disabled:text-neutral-300";
+  return (
+    <div className="mb-1 flex items-center gap-2">
+      <button onClick={onPrev ?? undefined} disabled={!onPrev} aria-label="Parada anterior" className={arrow}>
+        <ChevronLeft className="h-6 w-6" aria-hidden />
+      </button>
+      <div className="flex min-w-0 flex-1 flex-col items-center">
+        <p className="truncate text-xs font-medium uppercase tracking-wide text-neutral-500">{label}</p>
+        {badge && <span className="mt-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{badge}</span>}
+      </div>
+      <button onClick={onNext ?? undefined} disabled={!onNext} aria-label="Parada siguiente" className={arrow}>
+        <ChevronRight className="h-6 w-6" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+/** Otra parada de la ruta, vista con las flechas o tocando su punto: se puede marcar sin dejar de ir al destino. */
+function ViewedStop({
+  stop,
+  meters,
+  onDelivered,
+  onFailed,
+  onReopen,
+  onNavigate,
+  onBack,
+}: {
+  stop: Stop;
+  meters: number | null;
+  onDelivered: () => void;
+  onFailed: () => void;
+  onReopen: () => void;
+  onNavigate: () => void;
+  onBack: () => void;
+}) {
+  const details = stopDetails(stop);
+  const failed = stop.outcome === "failed";
+  return (
+    <>
+      <p className="truncate text-lg font-semibold">
+        {stop.label}
+        {(stop.packages ?? 1) > 1 && <span className="ml-2 inline-flex items-center gap-0.5 text-sm font-medium text-amber-700"><Package className="h-4 w-4" aria-hidden />×{stop.packages}</span>}
+      </p>
+      {details && <p className="flex items-center gap-1 text-sm font-medium text-neutral-700"><NotebookPen className="h-4 w-4 shrink-0" aria-hidden /><span className="truncate">{details}</span></p>}
+      <p className="mt-0.5 text-sm">
+        {!stop.done ? (
+          <span className="text-neutral-600">Pendiente{meters !== null ? ` · a ${formatDistance(meters)} de ti` : ""}</span>
+        ) : failed ? (
+          <span className="font-medium text-red-700">No entregada{stop.failReason ? `: ${stop.failReason}` : ""}</span>
+        ) : (
+          <span className="font-medium text-emerald-700">Entregada</span>
+        )}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {(!stop.done || failed) && (
+          <button onClick={onDelivered} className="flex items-center justify-center gap-1.5 rounded-xl bg-brand py-3.5 text-lg font-bold text-white">
+            <Check className="h-5 w-5" strokeWidth={3} aria-hidden /> Entregado
+          </button>
+        )}
+        {(!stop.done || !failed) && (
+          <button onClick={onFailed} className="flex items-center justify-center gap-1.5 rounded-xl bg-red-50 py-3.5 font-semibold text-red-800">
+            <X className="h-5 w-5" aria-hidden /> No entregado
+          </button>
+        )}
+        {stop.done && (
+          <button onClick={onReopen} className="flex items-center justify-center gap-1.5 rounded-xl bg-neutral-100 py-3.5 font-semibold text-neutral-700">
+            <Undo2 className="h-5 w-5" aria-hidden /> Dejar pendiente
+          </button>
+        )}
+      </div>
+      <div className={`mt-2 grid gap-2 ${stop.done ? "" : "grid-cols-2"}`}>
+        {!stop.done && (
+          <button onClick={onNavigate} className="flex items-center justify-center gap-1.5 rounded-xl bg-neutral-100 py-3 text-sm font-semibold text-neutral-800">
+            <Navigation className="h-4 w-4" aria-hidden /> Ir a esta ahora
+          </button>
+        )}
+        <button onClick={onBack} className="flex items-center justify-center gap-1.5 rounded-xl bg-neutral-100 py-3 text-sm font-semibold text-neutral-800">
+          <CornerUpLeft className="h-4 w-4" aria-hidden /> Volver a la actual
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -659,6 +892,32 @@ function Speedometer({ speed, limit }: { speed: number | null; limit: number | n
   );
 }
 
+/** Cómo vas: en coche o moto, en bici o patín, o a pie. La ruta se recalcula al cambiar. */
+function ModePicker({ mode, onChange }: { mode: TravelMode; onChange: (mode: TravelMode) => void }) {
+  const icons = { car: CarFront, bike: Bike, foot: Footprints };
+  return (
+    <div role="radiogroup" aria-label="Cómo vas" className="flex rounded-full bg-white p-1 shadow-lg">
+      {TRAVEL_MODES.map((m) => {
+        const Icon = icons[m.id];
+        const on = m.id === mode;
+        return (
+          <button
+            key={m.id}
+            role="radio"
+            aria-checked={on}
+            aria-label={m.label}
+            title={m.label}
+            onClick={() => onChange(m.id)}
+            className={`flex h-9 w-11 items-center justify-center rounded-full ${on ? "bg-brand text-white" : "text-neutral-700"}`}
+          >
+            <Icon className="h-5 w-5" aria-hidden />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function RoundButton({ children, label, onClick, active = false }: { children: React.ReactNode; label: string; onClick: () => void; active?: boolean }) {
   return (
     <button
@@ -676,6 +935,8 @@ function RoundButton({ children, label, onClick, active = false }: { children: R
 // ---------------------------------------------------------------------------------------------
 
 type MapTarget = { location: LatLng; label: string };
+/** Otra parada que se dibuja en el mapa (cercana o la que se está mirando). */
+export type MapStop = { id: string; location: LatLng; label: string; done: boolean };
 
 const NO_RADARS: RouteRadar[] = [];
 
@@ -685,6 +946,14 @@ type NavMapProps = {
   progress: NavProgress | null;
   fix: Fix | null;
   targets: MapTarget[];
+  /** Otras paradas cercanas, con su número de orden; al tocarlas se ven en el panel. */
+  stops: MapStop[];
+  selectedId: string | null;
+  onPickStop: (id: string) => void;
+  /** Parada que se quiere enseñar: el mapa se encuadra para verla junto a tu posición. */
+  focus: LatLng | null;
+  /** Píxeles de abajo que tapa el panel: el vehículo y lo que se encuadra quedan por encima. */
+  bottomInset: number;
   follow: boolean;
   onUserMove: () => void;
 };
@@ -698,7 +967,7 @@ function NavMap(props: NavMapProps) {
 }
 
 /** Mapa propio (MapLibre, sin conexión) que sigue al vehículo, girado en el sentido de la marcha. */
-function OfflineNavMap({ route, progress, fix, targets, radars, follow, onUserMove }: NavMapProps) {
+function OfflineNavMap({ route, progress, fix, targets, radars, stops, selectedId, onPickStop, focus, bottomInset, follow, onUserMove }: NavMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -715,8 +984,14 @@ function OfflineNavMap({ route, progress, fix, targets, radars, follow, onUserMo
   const headRef = useRef<Marker | null>(null);
   const [ready, setReady] = useState(false);
   const onUserMoveRef = useRef(onUserMove);
+  const onPickRef = useRef(onPickStop);
+  const fixRef = useRef(fix);
+  const insetRef = useRef(bottomInset);
   useEffect(() => {
     onUserMoveRef.current = onUserMove;
+    onPickRef.current = onPickStop;
+    fixRef.current = fix;
+    insetRef.current = bottomInset;
   });
 
   useEffect(() => {
@@ -844,6 +1119,38 @@ function OfflineNavMap({ route, progress, fix, targets, radars, follow, onUserMo
     return () => markers.forEach((mk) => mk.remove());
   }, [radars, ready]);
 
+  // Otras paradas cercanas: círculos con su número, que se pueden tocar.
+  const stopsKey = stops.map((p) => `${p.id},${p.location.lat},${p.location.lng},${p.label},${p.done ? 1 : 0},${p.id === selectedId ? 1 : 0}`).join("|");
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready || !stopsKey) return;
+    const markers = stopsKey.split("|").map((t) => {
+      const [id, lat, lng, label, done, selected] = t.split(",");
+      const el = stopPinElement(label, { done: done === "1", selected: selected === "1" });
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        onPickRef.current(id);
+      });
+      el.style.zIndex = selected === "1" ? "3" : "2";
+      return new Marker({ element: el }).setLngLat([Number(lng), Number(lat)]).addTo(m);
+    });
+    return () => markers.forEach((mk) => mk.remove());
+  }, [stopsKey, ready]);
+
+  // Al mirar otra parada, el mapa se encuadra para verla junto a tu posición.
+  const focusKey = focus ? `${focus.lat},${focus.lng}` : "";
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready || !focusKey) return;
+    const [lat, lng] = focusKey.split(",").map(Number);
+    const bounds = new LngLatBounds([lng, lat], [lng, lat]);
+    const me = fixRef.current;
+    if (me) bounds.extend([me.lng, me.lat]);
+    // El margen que deja la cámara al seguirte se quita: aquí manda el encuadre.
+    m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+    m.fitBounds(bounds, { padding: { top: 150, bottom: insetRef.current + 50, left: 60, right: 60 }, maxZoom: 17, bearing: 0, pitch: 0, duration: 600 });
+  }, [focusKey, ready]);
+
   // Posición y cámara.
   useEffect(() => {
     const m = mapRef.current;
@@ -861,16 +1168,18 @@ function OfflineNavMap({ route, progress, fix, targets, radars, follow, onUserMo
     const zoom = speed > 22 ? 15 : speed > 14 ? 16 : 17;
     const h = m.getContainer().clientHeight;
     const north = view === "north";
+    // Si el panel de abajo crece (varias entregas, paradas cercanas…), el vehículo sube lo mismo.
+    const extra = Math.max(0, bottomInset - 210);
     m.easeTo({
       center: [lng, lat],
       bearing: north ? 0 : heading,
       pitch: tiltFor(view),
       zoom,
-      padding: { top: north ? 0 : h * 0.35, bottom: 0, left: 0, right: 0 },
+      padding: { top: north ? 0 : Math.max(0, h * 0.35 - extra), bottom: north ? 0 : extra, left: 0, right: 0 },
       duration: 900,
       essential: true,
     });
-  }, [fix, progress, follow, ready, view]);
+  }, [fix, progress, follow, ready, view, bottomInset]);
 
   // MapLibre pone position: relative a su contenedor: el que ocupa la pantalla es el de fuera.
   return (

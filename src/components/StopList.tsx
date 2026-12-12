@@ -301,9 +301,9 @@ function DoneItem({ stop }: { stop: Stop }) {
       <span className="truncate">
         {stop.outcome === "failed" ? <X className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-red-700" aria-hidden /> : <Check className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-emerald-700" aria-hidden />}
         <span className="line-through">{stop.label}</span>
-        {stop.outcome === "failed" && <span className="ml-1 text-xs text-red-700">no entregado</span>}
+        {stop.outcome === "failed" && <span className="ml-1 text-xs text-red-700">no entregado{stop.failReason ? `: ${stop.failReason}` : ""}</span>}
       </span>
-      <button onClick={() => updateStop(stop.id, { done: false, outcome: undefined })} className="shrink-0 text-xs text-brand-dark underline">
+      <button onClick={() => updateStop(stop.id, { done: false, outcome: undefined, failReason: undefined })} className="shrink-0 text-xs text-brand-dark underline">
         Deshacer
       </button>
     </li>

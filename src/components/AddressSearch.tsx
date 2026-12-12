@@ -1,11 +1,12 @@
 "use client";
 
-import { Building2, Camera, MapPin, Mic } from "lucide-react";
+import { Building2, Camera, MapPin, Mic, Store } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { loadAddressIndex } from "@/lib/address/load";
+import { loadAddressIndex, loadPlaceIndex } from "@/lib/address/load";
 import { mergeResults, PLACES_ATTRIBUTION, searchPlaces } from "@/lib/address/online";
 import { findLabelAddress } from "@/lib/address/label";
 import { bestHeard } from "@/lib/address/heard";
+import { mergePlaces, OSM_ATTRIBUTION, type PlaceIndex } from "@/lib/address/places";
 import { parseQuery, resultLabel, type AddressIndex, type AddressResult } from "@/lib/address/search";
 import { readPhotoText, warmUpReader, type OcrProgress } from "@/lib/ocr";
 import type { LatLng } from "@/lib/types";
@@ -31,13 +32,14 @@ type ScanState =
 const PLACES_DELAY_MS = 300;
 
 /**
- * Cuadro de búsqueda de direcciones con sugerencias mientras se escribe o se dicta.
- * Las direcciones (Catastro) funcionan sin conexión; con conexión se añaden lugares
- * con nombre de CartoCiudad (hospitales, colegios, polígonos…).
+ * Cuadro de búsqueda de direcciones y sitios con sugerencias mientras se escribe o se dicta.
+ * Las direcciones (Catastro) y los negocios y lugares con nombre (OpenStreetMap: ópticas, bares,
+ * colegios, edificios…) funcionan sin conexión; con conexión se añaden los de CartoCiudad.
  */
 export default function AddressSearch({ placeholder, onPick, near, autoFocus, scan }: Props) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<AddressIndex | null>(null);
+  const [placeIndex, setPlaceIndex] = useState<PlaceIndex | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [places, setPlaces] = useState<{ query: string; items: AddressResult[] }>({ query: "", items: [] });
@@ -64,9 +66,13 @@ export default function AddressSearch({ placeholder, onPick, near, autoFocus, sc
         .catch(() => {});
   });
 
-  // El índice (~2,6 MB) se carga al empezar a usar el buscador, no al abrir la app.
+  // Los índices (~3 MB) se cargan al empezar a usar el buscador, no al abrir la app.
   function ensureIndex() {
     if (status !== "idle" && status !== "error") return;
+    // Los negocios van aparte: si fallan, las direcciones siguen funcionando.
+    loadPlaceIndex()
+      .then(setPlaceIndex)
+      .catch(() => {});
     setStatus("loading");
     setError(null);
     loadAddressIndex()
@@ -102,8 +108,9 @@ export default function AddressSearch({ placeholder, onPick, near, autoFocus, sc
   }, [trimmed, dictation.listening]);
 
   const local = index && trimmed.length >= 2 ? index.search(query, { limit: 6, near }) : [];
-  const placeItems = places.query === trimmed ? places.items : [];
-  const results = mergeResults(local, placeItems, parseQuery(query)?.number != null);
+  const offlinePlaces = placeIndex && trimmed.length >= 3 ? placeIndex.search(query, { limit: 5, near }) : [];
+  const placeItems = mergePlaces(offlinePlaces, places.query === trimmed ? places.items : []);
+  const results = mergeResults(local, placeItems, parseQuery(query)?.number != null, 8);
   const showList = open && trimmed.length >= 2;
 
   function pick(r: AddressResult) {
@@ -191,10 +198,14 @@ export default function AddressSearch({ placeholder, onPick, near, autoFocus, sc
       : status === "error" && results.length === 0
         ? error
         : results.length === 0
-          ? "Sin resultados. Prueba con calle y número, p. ej. «Feria 45»."
-          : placeItems.length > 0 && results.some((r) => r.kind === "place")
-            ? `Direcciones: D.G. del Catastro · ${PLACES_ATTRIBUTION}`
-            : "Direcciones: D.G. del Catastro · funciona sin conexión";
+          ? "Sin resultados. Prueba con calle y número («Feria 45») o con el nombre del sitio."
+          : [
+              "Direcciones: D.G. del Catastro",
+              results.some((r) => r.id.startsWith("osm:")) ? OSM_ATTRIBUTION : null,
+              results.some((r) => r.id.startsWith("cc:")) ? PLACES_ATTRIBUTION : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
 
   return (
     <div className="relative">
@@ -290,7 +301,7 @@ export default function AddressSearch({ placeholder, onPick, near, autoFocus, sc
       )}
       {showList && (
         <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg">
-          <ul id={listId} role="listbox" aria-label="Direcciones encontradas">
+          <ul id={listId} role="listbox" aria-label="Direcciones y sitios encontrados">
             {results.map((r, i) => (
               <li
                 key={r.id}
@@ -303,7 +314,7 @@ export default function AddressSearch({ placeholder, onPick, near, autoFocus, sc
                 className={`cursor-pointer px-3 py-2 ${i === active ? "bg-brand-soft" : ""}`}
               >
                 <p className="text-sm font-medium text-neutral-900">
-                  {r.kind === "town" ? <Building2 className="mr-1 inline h-4 w-4 align-[-2px] text-neutral-500" aria-hidden /> : r.kind === "place" ? <MapPin className="mr-1 inline h-4 w-4 align-[-2px] text-neutral-500" aria-hidden /> : null}
+                  {r.kind === "town" ? <Building2 className="mr-1 inline h-4 w-4 align-[-2px] text-neutral-500" aria-hidden /> : r.id.startsWith("osm:") ? <Store className="mr-1 inline h-4 w-4 align-[-2px] text-neutral-500" aria-hidden /> : r.kind === "place" ? <MapPin className="mr-1 inline h-4 w-4 align-[-2px] text-neutral-500" aria-hidden /> : null}
                   {r.label}
                   {r.approximate && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">nº más cercano</span>}
                 </p>

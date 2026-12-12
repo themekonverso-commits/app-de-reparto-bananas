@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULT_NAV_ICON, type NavIcon, type NavIconSize, type NavIconStyle } from "./nav/navIcons";
+import type { TravelMode } from "./types";
 
 export type MapType = "roadmap" | "hybrid" | "terrain";
 /** 3d: inclinado con edificios y girando con la marcha; 2d: plano girando; north: plano con el norte arriba. */
@@ -22,7 +23,9 @@ type Prefs = {
   icon: NavIcon;
   iconColor: string;
   iconSize: NavIconSize;
-  set(p: Partial<Pick<Prefs, "type" | "view" | "traffic" | "theme" | "icon" | "iconColor" | "iconSize">>): void;
+  /** Cómo se va al navegar: en coche o moto, en bici o patín, o a pie. */
+  mode: TravelMode;
+  set(p: Partial<Pick<Prefs, "type" | "view" | "traffic" | "theme" | "icon" | "iconColor" | "iconSize" | "mode">>): void;
 };
 
 export const useMapPrefs = create<Prefs>()(
@@ -35,6 +38,7 @@ export const useMapPrefs = create<Prefs>()(
       icon: DEFAULT_NAV_ICON.icon,
       iconColor: DEFAULT_NAV_ICON.color,
       iconSize: DEFAULT_NAV_ICON.size,
+      mode: "car",
       set: (p) => set(p),
     }),
     { name: "rutavoz-map", version: 1, storage: createJSONStorage(() => localStorage) },

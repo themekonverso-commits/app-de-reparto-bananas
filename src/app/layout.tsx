@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "RutaVoz · Planificador de rutas",
-  description: "Organiza tus paradas, optimiza el recorrido y navega con Waze o Google Maps.",
+  description: "Organiza tus paradas, optimiza el recorrido y navega por voz, parada a parada.",
   applicationName: "RutaVoz",
   appleWebApp: { capable: true, title: "RutaVoz", statusBarStyle: "default" },
   icons: { icon: "/icons/192", apple: "/icons/180" },

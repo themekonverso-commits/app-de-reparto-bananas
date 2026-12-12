@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "RutaVoz · Planificador de rutas",
     short_name: "RutaVoz",
-    description: "Organiza tus paradas, optimiza el recorrido y navega con Waze o Google Maps.",
+    description: "Organiza tus paradas, optimiza el recorrido y navega por voz, parada a parada.",
     start_url: "/",
     display: "standalone",
     orientation: "portrait",

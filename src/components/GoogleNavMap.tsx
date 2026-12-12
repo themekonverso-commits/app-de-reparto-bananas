@@ -8,7 +8,7 @@ import { houseNumber } from "@/lib/nav/group";
 import { maneuverArrow, NAV_COLORS, splitRoute } from "@/lib/nav/routeArt";
 import type { NavRoute } from "@/lib/nav/steps";
 import type { RouteRadar } from "@/lib/nav/speedData";
-import { navIconSvg, radarElement, type NavIconStyle } from "@/lib/nav/navIcons";
+import { navIconSvg, radarElement, stopPinElement, type NavIconStyle } from "@/lib/nav/navIcons";
 import { useRoute } from "@/lib/store";
 import type { LatLng } from "@/lib/types";
 
@@ -26,10 +26,23 @@ export default function GoogleNavMap({
   fix,
   targets,
   radars,
+  stops,
+  selectedId,
+  onPickStop,
+  focus,
+  bottomInset,
   follow,
   onUserMove,
 }: {
   libs: GoogleLibs;
+  /** Otras paradas cercanas, con su número de orden; al tocarlas se ven en el panel. */
+  stops: { id: string; location: LatLng; label: string; done: boolean }[];
+  selectedId: string | null;
+  onPickStop: (id: string) => void;
+  /** Parada que se quiere enseñar: el mapa se encuadra para verla junto a tu posición. */
+  focus: LatLng | null;
+  /** Píxeles de abajo que tapa el panel: el vehículo y lo que se encuadra quedan por encima. */
+  bottomInset: number;
   radars: RouteRadar[];
   route: NavRoute | null;
   progress: NavProgress | null;
@@ -44,8 +57,14 @@ export default function GoogleNavMap({
   const headingRef = useRef(0);
   const anim = useRef<Anim>({ raf: null, lastFrame: 0 });
   const onUserMoveRef = useRef(onUserMove);
+  const onPickRef = useRef(onPickStop);
+  const fixRef = useRef(fix);
+  const insetRef = useRef(bottomInset);
   useEffect(() => {
     onUserMoveRef.current = onUserMove;
+    onPickRef.current = onPickStop;
+    fixRef.current = fix;
+    insetRef.current = bottomInset;
   });
 
   const mapType = useMapPrefs((s) => s.type);
@@ -166,6 +185,52 @@ export default function GoogleNavMap({
     return () => markers.forEach((mk) => (mk.map = null));
   }, [map, targetsKey, libs]);
 
+  // Otras paradas cercanas: círculos con su número, que se pueden tocar.
+  const stopsKey = stops.map((p) => `${p.id},${p.location.lat},${p.location.lng},${p.label},${p.done ? 1 : 0},${p.id === selectedId ? 1 : 0}`).join("|");
+  useEffect(() => {
+    if (!map || !stopsKey) return;
+    const markers = stopsKey.split("|").map((t) => {
+      const [id, lat, lng, label, done, selected] = t.split(",");
+      const el = stopPinElement(label, { done: done === "1", selected: selected === "1" });
+      el.style.transform = "translateY(50%)"; // el marcador se ancla por abajo: así el círculo queda centrado en la parada
+      const mk = new libs.marker.AdvancedMarkerElement({
+        map,
+        position: { lat: Number(lat), lng: Number(lng) },
+        content: el,
+        title: `Parada ${label}`,
+        zIndex: selected === "1" ? 1500 : 800,
+        gmpClickable: true,
+      });
+      mk.addEventListener("gmp-click", () => onPickRef.current(id));
+      return mk;
+    });
+    return () => markers.forEach((mk) => (mk.map = null));
+  }, [map, stopsKey, libs]);
+
+  // Al mirar otra parada, el mapa se encuadra (plano y con el norte arriba) para verla junto a tu posición.
+  const focusKey = focus ? `${focus.lat},${focus.lng}` : "";
+  useEffect(() => {
+    if (!map || !focusKey) return;
+    const [lat, lng] = focusKey.split(",").map(Number);
+    const a = anim.current;
+    if (a.raf !== null) {
+      cancelAnimationFrame(a.raf);
+      a.raf = null;
+    }
+    const me = fixRef.current;
+    const span = me ? Math.hypot((me.lat - lat) * 111_320, (me.lng - lng) * 111_320 * Math.cos((lat * Math.PI) / 180)) : 0;
+    if (!me || span < 80) {
+      // Sin tu posición (o casi encima): basta con centrar la parada.
+      map.moveCamera({ center: { lat, lng }, zoom: 17, heading: 0, tilt: 0 });
+      return;
+    }
+    map.moveCamera({ heading: 0, tilt: 0 });
+    map.fitBounds(
+      { south: Math.min(lat, me.lat), north: Math.max(lat, me.lat), west: Math.min(lng, me.lng), east: Math.max(lng, me.lng) },
+      { top: 150, bottom: insetRef.current + 50, left: 60, right: 60 },
+    );
+  }, [map, focusKey]);
+
   // Icono elegido en «Capas del mapa»: se cambia al momento.
   const iconStyle = useNavIconStyle();
   const iconRef = useRef(iconStyle);
@@ -196,9 +261,11 @@ export default function GoogleNavMap({
     const tilt = flat ? 0 : tiltFor(view);
     // Mapa girado: el vehículo, en la parte de abajo (el centro va un poco por delante).
     const h = map.getDiv().clientHeight;
-    const center = northUp ? { lat, lng } : offsetPoint({ lat, lng }, heading, h * (tilt ? 0.175 : 0.22) * metersPerPixel(lat, zoom));
+    // Si el panel de abajo crece (varias entregas, paradas cercanas…), el vehículo sube lo mismo.
+    const extra = Math.max(0, bottomInset - 210);
+    const center = northUp ? { lat, lng } : offsetPoint({ lat, lng }, heading, (h * (tilt ? 0.175 : 0.22) - extra) * metersPerPixel(lat, zoom));
     animateCamera(map, { ...center, heading: northUp ? 0 : heading, zoom, tilt }, anim);
-  }, [map, fix, progress, follow, libs, view, flat]);
+  }, [map, fix, progress, follow, libs, view, flat, bottomInset]);
 
   useEffect(
     () => () => {

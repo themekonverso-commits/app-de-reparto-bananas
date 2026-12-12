@@ -33,9 +33,19 @@ export type Stop = {
   done: boolean;
   /** Cómo acabó: entregada o no (ausente, rechazada…). */
   outcome?: "delivered" | "failed";
+  /** Por qué no se entregó (ausente, dirección incorrecta…), apuntado al marcarla. */
+  failReason?: string;
 };
 
 export type StartPoint = { label: string; location: LatLng };
+
+/** Cómo se va durante la navegación: en coche o moto, en bici o patín, o a pie. */
+export type TravelMode = "car" | "bike" | "foot";
+export const TRAVEL_MODES: { id: TravelMode; label: string; spoken: string }[] = [
+  { id: "car", label: "Coche o moto", spoken: "en coche" },
+  { id: "bike", label: "Bici o patín", spoken: "en bici" },
+  { id: "foot", label: "A pie", spoken: "a pie" },
+];
 
 /** Qué pasa al acabar: terminar en la última parada o volver al punto de salida. */
 export type EndMode = "open" | "return";

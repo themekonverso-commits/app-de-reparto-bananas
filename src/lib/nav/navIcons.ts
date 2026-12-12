@@ -112,3 +112,22 @@ export function radarElement(max: number | null): HTMLElement {
   el.innerHTML = `<span style="display:flex;width:20px;height:20px;border-radius:6px;background:#d93025;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16.75 12h3.63a1 1 0 0 1 .78 1.63L18 17.5"/><path d="M5 5l11.2 4.48a1 1 0 0 1 .56 1.3l-1.3 3.25a1 1 0 0 1-1.3.56L3 10.1"/><path d="M3 15v6"/><path d="M3 18h5"/></svg></span>${max ? String(max) : ""}`;
   return el;
 }
+
+/**
+ * Otra parada de la ruta que queda cerca mientras se navega: círculo con su número de orden.
+ * La elegida (la que se está viendo en el panel) va más grande y en oscuro; la ya hecha, en gris.
+ */
+export function stopPinElement(label: string, opts: { selected?: boolean; done?: boolean } = {}): HTMLElement {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.setAttribute("aria-label", `Parada ${label}`);
+  const size = opts.selected ? 38 : 30;
+  const bg = opts.selected ? "#14201d" : opts.done ? "#9aa0a6" : "#0f766e";
+  // El botón es más grande que el círculo: así es fácil de tocar con el dedo.
+  el.style.cssText = `display:flex;align-items:center;justify-content:center;width:${size + 14}px;height:${size + 14}px;padding:0;border:0;background:transparent;cursor:pointer`;
+  const dot = document.createElement("span");
+  dot.style.cssText = `display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${bg};border:${opts.selected ? 3 : 2}px solid #fff;color:#fff;font:700 ${opts.selected ? 15 : 13}px system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)`;
+  dot.textContent = label;
+  el.appendChild(dot);
+  return el;
+}

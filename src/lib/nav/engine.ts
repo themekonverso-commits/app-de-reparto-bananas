@@ -76,16 +76,19 @@ export class NavTracker {
   private arrived = false;
   private saidArrival = false;
   private said = new Map<number, { far: boolean; near: boolean }>();
+  /** Ruta a pie (menos de 8 km/h de media): los giros se avisan mucho más cerca. */
+  private readonly walking: boolean;
 
   constructor(route: NavRoute) {
     this.route = route;
+    this.walking = route.seconds > 0 && route.meters / route.seconds < 2.2;
   }
 
   update(fix: Fix): NavProgress {
     const r = this.route;
     const n = r.coords.length;
     const speed = fix.speed !== null && fix.speed >= 0 ? fix.speed : null;
-    const v = Math.max(speed ?? 8, 3);
+    const v = this.walking ? Math.max(speed ?? 1.3, 1) : Math.max(speed ?? 8, 3);
 
     // 1. Encajar la posición en la ruta, mirando solo un poco hacia atrás y hacia delante.
     const kx = 111_320 * Math.cos((fix.lat * Math.PI) / 180);
@@ -164,7 +167,7 @@ export class NavTracker {
     // 5. Qué decir.
     let speak: string | null = null;
     const nearM = Math.min(120, Math.max(30, v * 5));
-    const farM = v > 22 ? 1500 : v > 14 ? 800 : 300;
+    const farM = this.walking ? 100 : v > 22 ? 1500 : v > 14 ? 800 : 300;
     const said = this.said.get(stepIndex) ?? { far: false, near: false };
     this.said.set(stepIndex, said);
     if (this.arrived) {
