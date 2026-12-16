@@ -41,6 +41,11 @@ Mientras tanto se puede usar tal cual: funciona igual.
 
 ## 5. Probar en tu móvil
 
-- [ ] Instalar la app en la pantalla de inicio, aceptar las notificaciones y hacer un reparto de prueba en la calle.
+Hay cosas que solo se pueden comprobar con un teléfono de verdad:
 
-**Mientras tanto:** simulación en el navegador.
+1. Abre https://bananas-reparto.vercel.app en el móvil. En iPhone: Compartir › «Añadir a pantalla de inicio» y ábrela desde el icono. En Android: menú › «Instalar aplicación».
+2. Para probar sin tocar la tienda real necesito tu email dado de alta como repartidor en la tienda `pruebas-reparto` (dímelo y lo añado), o entra con `reparto2+clerk_test@example.com` y el código 424242.
+3. Pulsa «Activar avisos» y acepta el permiso.
+4. Dime «asigna uno»: te asigno un pedido de prueba y miramos si **suena y llega el aviso con la app cerrada**.
+
+Sin comprobar hasta entonces: el aviso push, el sonido, la vibración real, el uso sin conexión y el GPS.

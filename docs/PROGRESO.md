@@ -1,6 +1,6 @@
 # banana's Reparto · Progreso
 
-Última actualización: 2026-12-17 (fase 4 hecha; la app está en https://bananas-reparto.vercel.app).
+Última actualización: 2026-12-17 (fase 5 hecha; bandeja, aceptar, rechazar, ficha y avisos publicados).
 Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 
 | Fase | Contenido | Estado | Commits | Pruebas | Falta |
@@ -10,7 +10,7 @@ Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 | 2 | Konpify: API, webhooks y MCP | **hecha** (solo en local) | konpify `a0834c7` (sin push) | `pnpm test` 229/229, `tsc` y lint limpios; recorrido por HTTP contra Konpify local: 41 comprobaciones | las herramientas MCP no se han llamado por HTTP (su SQL sí está probado); producción en la fase 3 |
 | 3 | Konpify: panel y paso a producción | **hecha** (en producción) | konpify `7297037` y `e67389d`, en `main` y desplegados | `pnpm test` 229/229, `tsc`, lint y build limpios; panel visto a 1440 y 375 px; en producción: catálogo y portada de banana's 200, `GET /orders/{id}` de un pedido real OK, MCP con las 4 herramientas nuevas | la entrega de prueba aún no se ha leído por `GET /reparto/entregas` con un token real: falta la instancia de Clerk (fase 4) |
 | 4 | App: base desde RutaVoz, marca y acceso | **hecha** (en producción) | bananas-reparto `dcda8aa`…`0919343`, sin remoto; konpify `adb722c` | `npm test` 110/110, `tsc`, lint limpios; build de Vercel OK; navegador a 390×844 y 1440×900 en local y en producción | repositorio en GitHub (bloqueo 1); service worker sin comprobar (el navegador de la app no deja registrarlo); instancia de Clerk de producción (bloqueo 4) |
-| 5 | App: bandeja, avisos, aceptar y ficha | pendiente | | | todo |
+| 5 | App: bandeja, avisos, aceptar y ficha | **hecha** (en producción) | bananas-reparto hasta el último de `main`; konpify `main` | `npm test` 121/121 (11 nuevas), `tsc`, lint limpios; build de Vercel OK; flujo real a 390×844 y 1440×900 contra `pruebas-reparto` | el aviso push en un móvil real (bloqueo 5); el sonido no se oye en pruebas automáticas |
 | 6 | App: ruta con varios pedidos | pendiente | | | todo |
 | 7 | App: navegación y mico en moto | pendiente | | | todo |
 | 8 | App: llegada, cobro y entrega | pendiente | | | todo |
@@ -89,13 +89,40 @@ Producción (2026-12-17, hora de Madrid):
   - Sin desborde a 390 px; sin errores de consola salvo el del service worker.
 - **Sin comprobar:** el registro del service worker. El navegador integrado de la app de Claude lo rechaza («unknown error when fetching the script»); `sw.js` se sirve igual que en RutaVoz (mismas cabeceras). Se mira en el móvil real (bloqueo 5) y en la fase 9.
 
-## Notas para la fase 5
+## Fase 5 · qué se hizo
 
-- La app en local habla con el **Konpify de producción**, tienda `pruebas-reparto` (no con el PGlite local).
-- Para entrar como repartidor de prueba sin tocar la sesión de Stiven en `localhost:3096`, se usa `http://127.0.0.1:3096` con un enlace de un solo uso: `clerk api /sign_in_tokens -X POST -d '{"user_id":"user_3NZgSjqS2m3igWVlelmlyOwHD3P"}' --app app_3NZgHsaeaDhnT9r1zy2dEC95giE` y abrir `/sign-in?__clerk_ticket=<token>`.
-- Más pedidos de prueba: `node scripts/reparto/tienda-pruebas.mts --pedido` en el repo de Konpify.
-- Los componentes de la bandeja y la ficha son nuevos; `NavigationView` espera paradas del `useRoute` (store de RutaVoz), que sigue ahí.
+- **Bandeja** (`src/components/reparto/Bandeja.tsx`): secciones Nuevos, En curso y Hechos hoy. Tarjetas grandes con número, hora, zona (o la calle si ya está aceptado), artículos, total y la etiqueta amarilla «Cobrar X €» («en efectivo» si el pedido es contra entrega). Consulta cada 10 s con la app a la vista, al volver a ella y al recuperar la conexión. Botón Actualizar. Aviso de sin conexión y de sesión caducada.
+- **Aviso con la app abierta** (`src/lib/reparto/aviso.ts`): tres notas, vibración y notificación del sistema si hay permiso. La primera carga no suena.
+- **Web Push** con la app cerrada: `web-push` y claves VAPID en Vercel. Las suscripciones se guardan en los metadatos privados del usuario de Clerk (no hay base de datos propia). `POST /api/push/suscribir` pregunta a Konpify quién es el repartidor. `POST /api/webhooks/konpify` comprueba la firma y avisa al repartidor de `deliveries/assigned` y `deliveries/unassigned`, sin datos del cliente. `public/sw.js` (v6) muestra el aviso y trae la app al frente al tocarlo.
+- **Permiso de avisos** (`PermisoAvisos.tsx`): explica para qué son antes de pedirlo; en iPhone sin instalar dice cómo añadirla a la pantalla de inicio; si están bloqueados, lo dice.
+- **`SlideToConfirm`**: arrastre con umbral del 85 %, vuelve si se suelta antes, un toque no hace nada, vibra al confirmar, flechas y Fin con teclado, y un botón de dos pulsaciones para lectores de pantalla.
+- **Rechazar** (`RechazarSheet.tsx`): cinco motivos de un toque y campo libre.
+- **Ficha** (`Ficha.tsx`): antes de aceptar, solo zona, artículos y cobro. Después: cliente, Llamar (`tel:+34…`), WhatsApp (`wa.me/34…` con el texto prellenado), «Si no tiene WhatsApp, usa Llamar», dirección con piso, nota, artículos, nombre en el vaso, «paga con» y cambio.
+- **Konpify (tienda `pruebas-reparto`, producción):** webhook a `https://bananas-reparto.vercel.app/api/webhooks/konpify`, creado desde el panel; su secreto está en Vercel (`KONPIFY_WEBHOOK_SECRET`) y en `~/.config/konpify/pruebas-reparto-webhook` (600). El ajuste «Listo» quedó en «al aceptar» (yo lo había dejado por error en «al recoger»). `tienda-pruebas.mts --estado` enseña el estado de los pedidos.
 
-## Siguiente paso (fase 5)
+Comprobado con pedidos de prueba reales (#1001 a #1004):
 
-Bandeja de pedidos (asignados, en curso, hechos hoy) con refresco cada pocos segundos, aviso sonoro y notificación al llegar uno nuevo, deslizar para aceptar, rechazar con motivo y ficha del pedido (dirección, cliente, cobro y nota solo tras aceptar). Releer la fase 5 de `PROMPT-REPARTO-FASES.md` antes de empezar.
+- Tocar el tirador o arrastrarlo hasta la mitad no acepta; hasta el final, sí. Tras aceptar aparecen la calle y la ficha completa, y **Konpify pasa el pedido a «Listo»** (`ready`).
+- Rechazar con «Estoy lejos»: el pedido sale de la bandeja y en el panel de Konpify aparece el aviso «no puede llevar el pedido: Estoy lejos».
+- Un pedido asignado con la bandeja abierta aparece solo en menos de 10 s y dispara el aviso (vibración comprobada).
+- Asignado desde el panel de producción: Konpify entregó el webhook `deliveries/assigned` con respuesta 200 (firma válida).
+- Sin firma → 401; suscribir sin sesión → 401.
+- Sin desborde a 390 px ni a 1440 px.
+
+Sin comprobar:
+
+- **El aviso push llegando a un móvil.** No hay ninguna suscripción todavía (el navegador de la app no registra el service worker). Toda la cadena hasta el envío está probada; falta el móvil (bloqueo 5).
+- **El sonido.** El código se ejecuta, pero nadie lo ha oído.
+- **La página de seguimiento de la web con un pedido de `pruebas-reparto`:** la web de banana's solo enseña pedidos de la tienda banana's. Se comprobó el estado «Listo» en Konpify, que es de donde lo lee esa página.
+- El webhook se creó también con los temas de productos y colecciones (venían marcados); la app los ignora.
+
+## Notas para la fase 6
+
+- Las entregas aceptadas entran solas en la ruta abierta de Konpify (`GET /api/reparto/ruta`). Hay tres pedidos de prueba vivos: #1001 y #1003 aceptados, #1002 y #1004 por aceptar, todos en Calle Feria 12 (41003). Para una ruta con sentido hacen falta direcciones distintas: ampliar `tienda-pruebas.mts` con varias direcciones.
+- Los pedidos no traen coordenadas: hay que situar la dirección con el índice del Catastro (`src/lib/address`).
+- El estado vive en `useEntregas` (`src/lib/reparto/entregas.ts`); `useRoute` de RutaVoz sigue ahí para la navegación.
+- Entrar como repartidor de prueba: ver «Notas para la fase 5» en el historial de git o el README.
+
+## Siguiente paso (fase 6)
+
+Ruta con varios pedidos: situar las direcciones, optimizar el orden desde el punto de salida, reordenar a mano, guardar el orden en Konpify (`PUT /ruta/orden`) y «Desliza para iniciar ruta» (`POST /ruta/iniciar`). Releer la fase 6 de `PROMPT-REPARTO-FASES.md` antes de empezar.

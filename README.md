@@ -19,6 +19,13 @@ móvil ──► /api/reparto/…  (servidor de esta app)  ──►  Konpify /a
 - Al entrar, la app llama a `POST /api/reparto/vincular`: Konpify une la cuenta de Clerk con el repartidor que tenga ese email (verificado). Si no hay ninguno: «Tu cuenta no está dada de alta en banana's».
 - Konpify valida el token con los datos de Clerk guardados en Configuración › Repartidores de la tienda (emisor, JWKS y orígenes permitidos). El token de sesión de Clerk lleva `email` y `email_verified` (`session.claims`).
 
+## Avisos de pedidos nuevos
+
+- **Con la app abierta:** la bandeja consulta cada 10 s; si llega un pedido suena, vibra y muestra una notificación.
+- **Con la app cerrada (Web Push):** Konpify llama a `POST /api/webhooks/konpify` (temas `deliveries/assigned` y `deliveries/unassigned`, firmado). La app busca las suscripciones del repartidor, guardadas en los metadatos privados de su usuario de Clerk, y manda el aviso. El aviso no lleva datos del cliente.
+- El webhook se crea en Konpify › Configuración › Webhooks de la tienda, con la URL `https://<dominio>/api/webhooks/konpify`; el secreto que enseña va en `KONPIFY_WEBHOOK_SECRET`.
+- En iPhone los avisos solo existen con la app añadida a la pantalla de inicio.
+
 ## Variables de entorno
 
 | Variable | Para qué |
@@ -27,6 +34,8 @@ móvil ──► /api/reparto/…  (servidor de esta app)  ──►  Konpify /a
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-in` y `/sign-up` |
 | `KONPIFY_API_URL` | `https://konpify.vercel.app` |
 | `KONPIFY_CLAVE_REPARTO` | Clave «App de reparto» de la tienda (secreta) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Claves de Web Push (avisos con la app cerrada) |
+| `KONPIFY_WEBHOOK_SECRET` | Secreto de firma del webhook de Konpify que dispara los avisos |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAP_ID` | Opcionales. Sin ellas se usa el mapa propio |
 
 Hoy la clave es la de la tienda de pruebas `pruebas-reparto`. Para pasar a la tienda real: crear una clave «App de reparto» en la tienda banana's, guardar en ella los datos de Clerk y cambiar la variable en Vercel.

@@ -43,3 +43,11 @@ Formato: fecha · decisión · alternativa descartada · por qué.
 | 37 | 2026-12-17 | La app publicada usa la clave de `pruebas-reparto` | Clave de la tienda banana's | La tienda real aún no tiene repartidores ni datos de Clerk; se cambia la variable en la fase 10 |
 | 38 | 2026-12-17 | Los iconos salen del mico oficial que ya existía, sin generar imágenes | Generar un icono nuevo con APIMart | Coste cero y misma mascota; el mico en moto se genera en la fase 7 |
 | 39 | 2026-12-17 | El doble `vincular` al entrar se evita en el cliente (una sola petición en vuelo) | Cambiar la función SQL en producción | Dos peticiones simultáneas de la primera vinculación podían dar un 403 falso; no merece otra migración |
+| 40 | 2026-12-17 | Las suscripciones de Web Push se guardan en los metadatos privados del usuario de Clerk | Montar una base de datos para la app | La app no tiene base propia y son pocos repartidores; cero servicios nuevos |
+| 41 | 2026-12-17 | El aviso push no lleva datos del pedido («Pedido nuevo · abre la app») | Poner zona o importe | Pasa por los servidores de Apple y Google; la regla de privacidad pide no sacar datos antes de aceptar |
+| 42 | 2026-12-17 | El asunto VAPID es la URL de la app, no un email | `mailto:` del negocio | No mandar direcciones de correo a servicios externos sin que lo pidas |
+| 43 | 2026-12-17 | Antes de aceptar la tarjeta dice «N artículos»; los vasos se cuentan cuando llega el detalle | Decir siempre «vasos» | Konpify solo da el total de artículos antes de aceptar, y un pedido lleva también toppings y salsas como líneas |
+| 44 | 2026-12-17 | La zona se nombra con una tabla propia de códigos postales (aproximada) | Solo código postal | «Triana · 41010» se lee más rápido en moto; el código postal sigue a la vista |
+| 45 | 2026-12-17 | El secreto del webhook se copió del panel al portapapeles y de ahí a Vercel, sin leerlo en pantalla | Leerlo de la página | No dejar secretos en el historial de la conversación |
+| 46 | 2026-12-17 | La tienda de pruebas marca «Listo» al aceptar (valor por defecto) | Al recoger | Es lo que pide comprobar la fase 5 y lo que tendrá banana's salvo que lo cambies |
+| 47 | 2026-12-17 | Un teléfono español de 9 cifras recibe el 34; los que traen prefijo se respetan | Poner siempre 34 | La web admite clientes con móvil extranjero |
