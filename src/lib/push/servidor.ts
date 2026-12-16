@@ -1,6 +1,6 @@
 import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
-import webpush, { type PushSubscription } from "web-push";
+import { sendNotification, setVapidDetails, type PushSubscription } from "web-push";
 
 /**
  * Web Push sin base de datos: las suscripciones de cada repartidor se guardan en los metadatos privados de
@@ -16,7 +16,7 @@ export function pushConfigurado(): boolean {
 }
 
 function preparar() {
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "https://bananas-reparto.vercel.app", process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
+  setVapidDetails(process.env.VAPID_SUBJECT ?? "https://bananas-reparto.vercel.app", process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
 }
 
 const datosDe = (meta: unknown): DatosReparto | null => {
@@ -68,7 +68,7 @@ export async function avisarRepartidor(courierId: string, aviso: { titulo: strin
     await Promise.all(
       d.subs.map(async (s) => {
         try {
-          await webpush.sendNotification(s, JSON.stringify(aviso), { TTL: 600, urgency: "high" });
+          await sendNotification(s, JSON.stringify(aviso), { TTL: 600, urgency: "high" });
           enviados++;
         } catch (e) {
           const estado = (e as { statusCode?: number }).statusCode;
