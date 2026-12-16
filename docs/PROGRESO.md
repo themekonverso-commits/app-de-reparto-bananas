@@ -1,6 +1,6 @@
 # banana's Reparto · Progreso
 
-Última actualización: 2026-12-17 (fase 3 hecha; Konpify con reparto en producción).
+Última actualización: 2026-12-17 (fase 4 hecha; la app está en https://bananas-reparto.vercel.app).
 Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 
 | Fase | Contenido | Estado | Commits | Pruebas | Falta |
@@ -9,7 +9,7 @@ Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 | 1 | Konpify: base de datos de reparto | **hecha** (solo en local) | konpify `d832490` (sin push) | `pnpm test` 222/222 (14 nuevas), `tsc --noEmit` y `pnpm lint` limpios | aplicar en producción (fase 3) |
 | 2 | Konpify: API, webhooks y MCP | **hecha** (solo en local) | konpify `a0834c7` (sin push) | `pnpm test` 229/229, `tsc` y lint limpios; recorrido por HTTP contra Konpify local: 41 comprobaciones | las herramientas MCP no se han llamado por HTTP (su SQL sí está probado); producción en la fase 3 |
 | 3 | Konpify: panel y paso a producción | **hecha** (en producción) | konpify `7297037` y `e67389d`, en `main` y desplegados | `pnpm test` 229/229, `tsc`, lint y build limpios; panel visto a 1440 y 375 px; en producción: catálogo y portada de banana's 200, `GET /orders/{id}` de un pedido real OK, MCP con las 4 herramientas nuevas | la entrega de prueba aún no se ha leído por `GET /reparto/entregas` con un token real: falta la instancia de Clerk (fase 4) |
-| 4 | App: base desde RutaVoz, marca y acceso | pendiente | | | todo |
+| 4 | App: base desde RutaVoz, marca y acceso | **hecha** (en producción) | bananas-reparto `dcda8aa`…(último de `main`), sin remoto; konpify `adb722c` | `npm test` 110/110, `tsc`, lint limpios; build de Vercel OK; navegador a 390×844 y 1440×900 en local y en producción | repositorio en GitHub (bloqueo 1); service worker sin comprobar (el navegador de la app no deja registrarlo); instancia de Clerk de producción (bloqueo 4) |
 | 5 | App: bandeja, avisos, aceptar y ficha | pendiente | | | todo |
 | 6 | App: ruta con varios pedidos | pendiente | | | todo |
 | 7 | App: navegación y mico en moto | pendiente | | | todo |
@@ -72,11 +72,30 @@ Producción (2026-12-17, hora de Madrid):
 - PGlite admite una sola conexión: un script que se conecte a `127.0.0.1:54329` tiene que esperar a que Next suelte la suya (20 s sin uso).
 - Las acciones del panel que asignen o quiten repartidor tienen que llamar a `programarEntregaWebhooks()`.
 
-## Siguiente paso (fase 4)
+## Fase 4 · qué se hizo
 
-1. Copiar RutaVoz a `~/Proyectos-locales/bananas-reparto` (clon local, sin `.env*`, `.clerk`, `.vercel`, `.next` ni `node_modules`), quitar el remoto. El repositorio en GitHub depende del bloqueo 1 (`gh auth login`).
-2. Quitar lo que sobra (OCR, rutas guardadas, edición manual, modos bici y a pie) sin tocar motor, mapa, radares ni voz. Renombrar cachés y claves `rutavoz-*`.
-3. Marca banana's, manifest e iconos.
-4. Clerk con su CLI: app `bananas-reparto`, plantilla de sesión con `email` y `email_verified`. Guardar emisor, JWKS y orígenes en los ajustes de reparto de `pruebas-reparto` (y de banana's cuando haya repartidores reales). Quitar las skills `clerk-*` si se instalan.
-5. Rutas de servidor de la app que reenvían a Konpify con la clave `~/.config/konpify/pruebas-reparto-app` y el token del usuario; `POST /reparto/vincular` al entrar.
-6. Vercel: proyecto `bananas-reparto`, variables y primer despliegue. Entonces sí: leer la entrega de prueba con un token real.
+- **Repositorio:** `~/Proyectos-locales/bananas-reparto`, clon local de RutaVoz con su historial y **sin remoto** (falta `gh auth login`, bloqueo 1). RutaVoz no se tocó.
+- **Quitado:** lector de etiquetas (OCR y `tesseract.js`), rutas guardadas, planificador y edición manual de paradas, buscador de direcciones y de negocios, enlace a Google Maps, selector de modo y los mapas de bici y a pie (−7 MB). Se conservan el motor de rutas, el mapa sin conexión, el índice del Catastro, los radares, la voz, la simulación y `NavigationView`.
+- **Renombrado:** cachés y claves `rutavoz-*` → `reparto-*`; textos «RutaVoz» → «banana's Reparto».
+- **Marca:** Fredoka y Baloo 2 (servidas por la app), verde `#023626` / `#0F6B4E`, amarillo `#FFC20E`, crema `#FFF6E0`. Iconos `public/icons/icon-{180,192,512}.png` con el mico oficial (también `maskable`), favicon, manifest («Reparto»), logo y mico en `public/marca/`. `noindex`.
+- **Clerk:** app `bananas-reparto` (`app_3NZgHsaeaDhnT9r1zy2dEC95giE`, instancia de desarrollo `informed-stud-809.clerk.accounts.dev`), creada con la CLI. El token de sesión lleva `email` y `email_verified` (`session.claims`). La CLI no instaló skills `clerk-*` (comprobado).
+- **Puente con Konpify:** `src/app/api/reparto/[...ruta]/route.ts` (lista cerrada de rutas, clave en el servidor, token de Clerk en `X-Courier-Token`) y `src/lib/reparto/cliente.ts`. `src/components/Inicio.tsx` llama a `vincular` al entrar: saludo con el nombre y la tienda, o «Tu cuenta no está dada de alta en banana's» con botón Salir.
+- **Konpify (producción, tienda `pruebas-reparto`):** guardados el emisor, el JWKS y los orígenes (`https://bananas-reparto.vercel.app`, `http://localhost:3096`, `http://127.0.0.1:3096`). Los dos repartidores de prueba usan `reparto1+clerk_test@example.com` y `reparto2+…` (Clerk no acepta dominios `.test`), con usuario en Clerk.
+- **Vercel:** proyecto `bananas-reparto` (equipo `themekonverso-commits-projects`), 6 variables en Production (`CLERK_SECRET_KEY` y `KONPIFY_CLAVE_REPARTO` como sensibles). Se publica con `npx vercel deploy --prod --yes --scope themekonverso-commits-projects`.
+- **Comprobado:**
+  - Con el repartidor de prueba, en local y en producción: entra, se vincula y `GET /api/reparto/entregas` devuelve la entrega #1001 de la tienda de pruebas en estado `asignada`, solo con código postal y ciudad. Esto cierra lo que quedaba de la fase 3.
+  - Con una cuenta que no es repartidor (Stiven entró con su Google durante la prueba): sale la pantalla «no está dada de alta».
+  - Sin sesión: `/api/reparto/yo` → 401 en JSON; ruta fuera de la lista → 404; `/` redirige a entrar.
+  - Sin desborde a 390 px; sin errores de consola salvo el del service worker.
+- **Sin comprobar:** el registro del service worker. El navegador integrado de la app de Claude lo rechaza («unknown error when fetching the script»); `sw.js` se sirve igual que en RutaVoz (mismas cabeceras). Se mira en el móvil real (bloqueo 5) y en la fase 9.
+
+## Notas para la fase 5
+
+- La app en local habla con el **Konpify de producción**, tienda `pruebas-reparto` (no con el PGlite local).
+- Para entrar como repartidor de prueba sin tocar la sesión de Stiven en `localhost:3096`, se usa `http://127.0.0.1:3096` con un enlace de un solo uso: `clerk api /sign_in_tokens -X POST -d '{"user_id":"user_3NZgSjqS2m3igWVlelmlyOwHD3P"}' --app app_3NZgHsaeaDhnT9r1zy2dEC95giE` y abrir `/sign-in?__clerk_ticket=<token>`.
+- Más pedidos de prueba: `node scripts/reparto/tienda-pruebas.mts --pedido` en el repo de Konpify.
+- Los componentes de la bandeja y la ficha son nuevos; `NavigationView` espera paradas del `useRoute` (store de RutaVoz), que sigue ahí.
+
+## Siguiente paso (fase 5)
+
+Bandeja de pedidos (asignados, en curso, hechos hoy) con refresco cada pocos segundos, aviso sonoro y notificación al llegar uno nuevo, deslizar para aceptar, rechazar con motivo y ficha del pedido (dirección, cliente, cobro y nota solo tras aceptar). Releer la fase 5 de `PROMPT-REPARTO-FASES.md` antes de empezar.

@@ -2,7 +2,7 @@
 
 Ninguno de estos puntos para el trabajo: cada uno tiene una alternativa que ya se usa mientras tanto.
 
-## 1. Iniciar sesión en GitHub desde la terminal (hace falta ya: fase 4)
+## 1. Iniciar sesión en GitHub desde la terminal (la app ya funciona sin esto; sirve para subir el repo a GitHub)
 
 `gh` no tiene sesión en esta Mac, así que no puedo crear el repositorio `bananas-reparto`.
 
@@ -32,9 +32,12 @@ Si al crear la clave Google Cloud pide activar la facturación o aceptar condici
 
 ## 4. Dominio `reparto.bananasfresh.es`
 
-- [ ] Registros DNS en IONOS (los valores exactos se apuntarán aquí en la fase 4, cuando Vercel y Clerk los den).
+La app ya está publicada en https://bananas-reparto.vercel.app con Clerk en modo desarrollo (se ve el aviso «Development mode» al entrar). Para quitarlo hace falta un dominio propio:
 
-**Mientras tanto:** `bananas-reparto.vercel.app` y la instancia de desarrollo de Clerk.
+1. Dime si el DNS de `bananasfresh.es` está en Cloudflare, GoDaddy u otro, o crea tú un CNAME `reparto` → `cname.vercel-dns.com`.
+2. Con el dominio activo, creo la instancia de producción de Clerk (pide 5 registros DNS más) y cambio las claves en Vercel.
+
+Mientras tanto se puede usar tal cual: funciona igual.
 
 ## 5. Probar en tu móvil
 
