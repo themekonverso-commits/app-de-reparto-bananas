@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, Banknote, MapPin, MessageCircle, Phone, StickyNote } from "lucide-react";
 import { atributos, cobro, direccion, enlaceLlamar, enlaceWhatsApp, euros, hora, resumenArticulos, telefono, zona } from "@/lib/reparto/formato";
 import { ETIQUETA_ESTADO, type Entrega } from "@/lib/reparto/tipos";
 import SlideToConfirm from "../SlideToConfirm";
+import PanelEntrega from "./PanelEntrega";
 
 type Props = {
   entrega: Entrega;
@@ -12,10 +14,13 @@ type Props = {
   onCerrar(): void;
   onAceptar(): void;
   onRechazar(): void;
+  onNoEntregado(): void;
 };
 
 /** Ficha del pedido. Antes de aceptar solo hay zona, artículos y cobro; después, cliente, dirección y detalle. */
-export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAceptar, onRechazar }: Props) {
+export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAceptar, onRechazar, onNoEntregado }: Props) {
+  // Si la ficha se abrió con el pedido en la calle, el panel sigue montado al entregarlo (para la celebración).
+  const [enPuerta] = useState(() => e.status === "en_camino" || e.status === "en_destino");
   const tel = telefono(e.customer?.phone);
   const dir = direccion(e.address);
   const aCobrar = cobro(e);
@@ -135,6 +140,12 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
             </section>
           )}
         </div>
+
+        {(enPuerta || e.status === "en_camino" || e.status === "en_destino") && e.status !== "fallida" && (
+          <footer className="border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+            <PanelEntrega id={e.id} onEntregada={onCerrar} onNoEntregado={onNoEntregado} />
+          </footer>
+        )}
 
         {e.status === "asignada" && (
           <footer className="space-y-2 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">

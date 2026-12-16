@@ -24,3 +24,36 @@ body {
   font-family: var(--font-fredoka), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Celebración de «¡Pedido entregado!»: confeti que cae y el mico que salta. */
+.confeti span {
+  position: absolute;
+  top: -8%;
+  border-radius: 2px;
+  animation: confeti-cae 1.4s ease-in forwards;
+}
+.mico-salta {
+  animation: mico-salta 0.6s ease-out 2;
+}
+@keyframes confeti-cae {
+  to {
+    transform: translateY(115vh) rotate(540deg);
+  }
+}
+@keyframes mico-salta {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-18%) scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confeti {
+    display: none;
+  }
+  .mico-salta {
+    animation: none;
+  }
+}

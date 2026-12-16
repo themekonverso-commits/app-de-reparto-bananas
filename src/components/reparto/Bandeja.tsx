@@ -12,7 +12,10 @@ import { zona } from "@/lib/reparto/formato";
 import { CERRADAS, EN_CURSO, type Entrega } from "@/lib/reparto/tipos";
 import type { StartPoint } from "@/lib/types";
 import { NavErrorBoundary } from "../ErrorPanel";
+import FailReasonSheet from "../FailReasonSheet";
 import Ficha from "./Ficha";
+import PanelEntrega from "./PanelEntrega";
+import ResumenRuta from "./ResumenRuta";
 import PermisoAvisos from "./PermisoAvisos";
 import RechazarSheet from "./RechazarSheet";
 import Ruta from "./Ruta";
@@ -25,7 +28,9 @@ const CADA_MS = 10_000;
 
 /** Bandeja del repartidor: pedidos nuevos, en curso y hechos hoy. Con la app abierta consulta cada 10 s y suena. */
 export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: string; salidaTienda: StartPoint | null }) {
-  const { entregas, cargadoEn, error, ocupadas, cargar, aceptar, rechazar } = useEntregas();
+  const { entregas, cargadoEn, error, ocupadas, cargar, aceptar, rechazar, fallar } = useEntregas();
+  /** Pedido del que se está apuntando por qué no se entregó (desde la ficha). */
+  const [fallando, setFallando] = useState<string | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [rechazando, setRechazando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -163,7 +168,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
       </button>
 
       {aviso && (
-        <p role="alert" className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-[60] mx-auto max-w-md rounded-2xl bg-tinta px-4 py-3 text-center text-base text-white shadow-lg">
+        <p role="alert" className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-[80] mx-auto max-w-md rounded-2xl bg-tinta px-4 py-3 text-center text-base text-white shadow-lg">
           {aviso}
         </p>
       )}
@@ -172,7 +177,22 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
       {vista === "navegar" && (
         <div className="fixed inset-0 z-50 bg-white">
           <NavErrorBoundary onExit={() => setVista("ruta")}>
-            <NavigationView onExit={() => setVista("ruta")} />
+            <NavigationView
+              onExit={() => setVista("ruta")}
+              reparto={{
+                actions: (stop, ctx) => <PanelEntrega key={stop.id} id={stop.id} cerca={ctx.arrived} onEntregada={ctx.delivered} onNoEntregado={ctx.failed} />,
+                onFail: async (stop, motivo) => {
+                  try {
+                    await fallar(stop.id, motivo || "Sin motivo");
+                    return true;
+                  } catch (e) {
+                    setAviso(e instanceof ErrorReparto ? e.message : "No se pudo guardar. Inténtalo de nuevo.");
+                    return false;
+                  }
+                },
+                finished: <ResumenRuta onSalir={() => setVista("bandeja")} />,
+              }}
+            />
           </NavErrorBoundary>
         </div>
       )}
@@ -185,7 +205,23 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
           onCerrar={() => setAbierta(null)}
           onAceptar={() => hacer(() => aceptar(ficha.id))}
           onRechazar={() => setRechazando(ficha.id)}
+          onNoEntregado={() => setFallando(ficha.id)}
         />
+      )}
+      {fallando && (
+        <div className="fixed inset-0 z-[60]">
+          <FailReasonSheet
+            title={`Pedido ${entregas.find((e) => e.id === fallando)?.order.name ?? ""}`}
+            onCancel={() => setFallando(null)}
+            onConfirm={(motivo) =>
+              hacer(async () => {
+                await fallar(fallando, motivo || "Sin motivo");
+                setFallando(null);
+                setAbierta(null);
+              })
+            }
+          />
+        </div>
       )}
       {paraRechazar && (
         <RechazarSheet

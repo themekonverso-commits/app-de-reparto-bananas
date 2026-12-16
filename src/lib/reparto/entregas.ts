@@ -14,6 +14,13 @@ type Estado = {
   cargar(): Promise<Entrega[] | null>;
   aceptar(id: string): Promise<void>;
   rechazar(id: string, motivo: string): Promise<void>;
+  /** «He llegado»: en camino → en la puerta. */
+  llegar(id: string): Promise<void>;
+  /** Apunta en Konpify un cobro que el repartidor ya ha hecho en mano o con el datáfono. No mueve dinero. */
+  cobrar(id: string, metodo: "efectivo" | "datafono"): Promise<void>;
+  entregar(id: string): Promise<void>;
+  /** «No entregado», con el motivo. */
+  fallar(id: string, motivo: string): Promise<void>;
 };
 
 async function accion(id: string, set: (f: (s: Estado) => Partial<Estado>) => void, fn: () => Promise<unknown>) {
@@ -32,7 +39,21 @@ async function accion(id: string, set: (f: (s: Estado) => Partial<Estado>) => vo
 let cargando: Promise<Entrega[] | null> | null = null;
 
 /** Las entregas del repartidor: por aceptar, en curso y cerradas hoy. Una sola fuente para toda la app. */
-export const useEntregas = create<Estado>()((set, get) => ({
+export const useEntregas = create<Estado>()((set, get) => {
+  /** Un paso de la entrega en Konpify. La clave de idempotencia evita repetirlo si la red corta la respuesta. */
+  const paso = (id: string, accionApi: string, cuerpo?: unknown) => {
+    const idem = nuevaClave();
+    return accion(id, set, async () => {
+      try {
+        const { delivery } = await reparto<{ delivery: Entrega }>("POST", `entregas/${id}/${accionApi}`, { cuerpo, idem });
+        set((s) => ({ entregas: s.entregas.map((e) => (e.id === id ? delivery : e)) }));
+      } catch (e) {
+        void get().cargar();
+        throw e;
+      }
+    });
+  };
+  return {
   entregas: [],
   cargadoEn: null,
   error: null,
@@ -76,7 +97,13 @@ export const useEntregas = create<Estado>()((set, get) => ({
       }
     });
   },
-}));
+
+  llegar: (id) => paso(id, "llegar"),
+  cobrar: (id, metodo) => paso(id, "cobrar", { metodo }),
+  entregar: (id) => paso(id, "entregar"),
+  fallar: (id, motivo) => paso(id, "fallar", { motivo }),
+  };
+});
 
 /** De una lista a la siguiente: los pedidos recién asignados que antes no estaban. */
 export function nuevasAsignadas(antes: Set<string>, ahora: Entrega[]): Entrega[] {

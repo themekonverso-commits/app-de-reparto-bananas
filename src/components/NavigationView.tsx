@@ -48,7 +48,17 @@ function readMuted(): boolean {
 }
 
 /** Navegación giro a giro dentro de la app, de parada en parada. */
-export default function NavigationView({ onExit }: { onExit: () => void }) {
+/** Modo reparto: los pasos de cada parada (llegar, cobrar, entregar) los pone la app y se guardan en Konpify. */
+export type RepartoNav = {
+  /** Botones de la parada de destino. */
+  actions(stop: Stop, ctx: { arrived: boolean; delivered(): void; failed(): void }): React.ReactNode;
+  /** Guarda «No entregado» en Konpify; false si no se pudo (la parada sigue pendiente). */
+  onFail(stop: Stop, reason: string): Promise<boolean>;
+  /** Panel de «Ruta terminada». */
+  finished: React.ReactNode;
+};
+
+export default function NavigationView({ onExit, reparto }: { onExit: () => void; reparto?: RepartoNav }) {
   const stops = useRoute((s) => s.stops);
   const start = useRoute((s) => s.start);
   const endMode = useRoute((s) => s.endMode);
@@ -95,7 +105,8 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
   if (locked && lockedLeft.length > 0) {
     target = { key: locked.key, location: lockedLeft[0].location, label: lockedLeft[0].label, stops: lockedLeft, street: locked.street, home: false };
   } else {
-    const g = groupStops(pending)[0];
+    // En reparto cada parada es un pedido con su cobro: se atienden de una en una, aunque compartan calle.
+    const g = reparto ? (pending[0] ? { stops: [pending[0]], street: "" } : undefined) : groupStops(pending)[0];
     if (g) target = { key: g.stops[0].id, location: g.stops[0].location, label: g.stops[0].label, stops: g.stops, street: g.street, home: false };
     else if (endMode === "return" && start && !homeReached) {
       target = { key: "home", location: start.location, label: start.label, stops: [], street: "", home: true };
@@ -320,7 +331,8 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
     for (const s of list) updateStop(s.id, { done: true, outcome, failReason: outcome === "failed" && reason ? reason : undefined });
     const many = list.length > 1;
     const what = many ? `${list.length} paradas` : `Parada ${numberOf(list[0])}`;
-    setToast({ ids: list.map((s) => s.id), text: `${what}: ${outcome === "delivered" ? "entregada" : "no entregada"}${many ? "s" : ""}` });
+    // En reparto no hay «Deshacer»: lo hecho ya está apuntado en Konpify.
+    if (!reparto) setToast({ ids: list.map((s) => s.id), text: `${what}: ${outcome === "delivered" ? "entregada" : "no entregada"}${many ? "s" : ""}` });
     if (viewId !== null && list.some((s) => s.id === viewId)) view(null);
   }
   /** «No entregado»: antes de marcarla se pregunta el motivo. */
@@ -451,12 +463,13 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
                 onReopen={() => reopen(viewing)}
                 onNavigate={() => navigateTo(viewing)}
                 onBack={() => view(null)}
+                readOnly={Boolean(reparto)}
               />
             </>
           ) : finished ? (
             <>
               {stops.length > 0 && <BrowseRow label="Fin de la ruta" onPrev={orderPos > 0 ? () => browse(-1) : null} onNext={null} />}
-              <Finished stops={stops} onExit={exit} />
+              {reparto ? reparto.finished : <Finished stops={stops} onExit={exit} />}
             </>
           ) : target?.home ? (
             <>
@@ -522,6 +535,12 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
                 </div>
               )}
 
+              {reparto && target.stops[0] ? (
+                <div className="mt-3 flex items-start gap-2">
+                  <div className="min-w-0 flex-1">{reparto.actions(target.stops[0], { arrived, delivered: () => mark([target.stops[0]], "delivered"), failed: () => fail([target.stops[0]]) })}</div>
+                  <Menu onSkip={skip} onExit={exit} />
+                </div>
+              ) : (
               <div className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
                 {target.stops.length > 1 && !arrived ? (
                   <button onClick={() => session.arrive()} className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-brand py-3.5 font-semibold text-white">
@@ -543,6 +562,7 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
                 )}
                 <Menu onSkip={skip} onExit={exit} />
               </div>
+              )}
             </>
           ) : null}
         </div>
@@ -552,8 +572,15 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
         <FailReasonSheet
           title={failing.length > 1 ? `${failing.length} entregas` : failing[0].label}
           onConfirm={(reason) => {
-            mark(failing, "failed", reason);
-            setFailing(null);
+            if (!reparto) {
+              mark(failing, "failed", reason);
+              setFailing(null);
+              return;
+            }
+            void reparto.onFail(failing[0], reason).then((ok) => {
+              if (ok) mark(failing, "failed", reason);
+              setFailing(null);
+            });
           }}
           onCancel={() => setFailing(null)}
         />
@@ -590,6 +617,7 @@ function ViewedStop({
   onReopen,
   onNavigate,
   onBack,
+  readOnly = false,
 }: {
   stop: Stop;
   meters: number | null;
@@ -598,6 +626,8 @@ function ViewedStop({
   onReopen: () => void;
   onNavigate: () => void;
   onBack: () => void;
+  /** En reparto las paradas se cierran desde la de destino, con su cobro: aquí solo se miran. */
+  readOnly?: boolean;
 }) {
   const details = stopDetails(stop);
   const failed = stop.outcome === "failed";
@@ -617,7 +647,7 @@ function ViewedStop({
           <span className="font-medium text-emerald-700">Entregada</span>
         )}
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className={`mt-3 grid grid-cols-2 gap-2 ${readOnly ? "hidden" : ""}`}>
         {(!stop.done || failed) && (
           <button onClick={onDelivered} className="flex items-center justify-center gap-1.5 rounded-xl bg-brand py-3.5 text-lg font-bold text-white">
             <Check className="h-5 w-5" strokeWidth={3} aria-hidden /> Entregado

@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useDictation } from "@/lib/useDictation";
 
 /** Motivos habituales, para apuntarlos con un toque. */
-const REASONS = ["Ausente", "No contesta", "Dirección incorrecta", "Local cerrado", "Rechazado", "Sin acceso"];
+const REASONS = ["Ausente", "No contesta", "Dirección incorrecta", "Sin acceso al portal", "Rechaza el pedido", "No tiene para pagar"];
 
 type Props = {
   /** Dirección (o calle con varias entregas) que se va a marcar como no entregada. */
