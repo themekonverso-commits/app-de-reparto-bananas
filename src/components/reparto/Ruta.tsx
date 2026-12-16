@@ -282,10 +282,10 @@ function Parada({ entrega: e, numero, llegada, sinSitio, aproximada, bloqueada, 
         )}
       </button>
       <div className="flex shrink-0 flex-col justify-center gap-1">
-        <button onClick={onSubir} disabled={bloqueada || primera} aria-label={`Subir la parada ${numero}`} className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand-dark disabled:opacity-30">
+        <button onClick={onSubir} disabled={bloqueada || primera} aria-label={`Subir la parada ${numero}`} className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand-dark disabled:opacity-30">
           <ArrowUp className="h-5 w-5" aria-hidden />
         </button>
-        <button onClick={onBajar} disabled={bloqueada || ultima} aria-label={`Bajar la parada ${numero}`} className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand-dark disabled:opacity-30">
+        <button onClick={onBajar} disabled={bloqueada || ultima} aria-label={`Bajar la parada ${numero}`} className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand-dark disabled:opacity-30">
           <ArrowDown className="h-5 w-5" aria-hidden />
         </button>
       </div>

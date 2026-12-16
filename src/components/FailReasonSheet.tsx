@@ -68,7 +68,7 @@ export default function FailReasonSheet({ title, onConfirm, onCancel }: Props) {
             </h2>
             <p className="truncate text-sm text-neutral-600">{title}</p>
           </div>
-          <button onClick={onCancel} aria-label="Cancelar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+          <button onClick={onCancel} aria-label="Cancelar" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
@@ -81,7 +81,7 @@ export default function FailReasonSheet({ title, onConfirm, onCancel }: Props) {
                 key={r}
                 aria-pressed={on}
                 onClick={() => toggleReason(r)}
-                className={`rounded-full px-3 py-2 text-sm font-medium ${on ? "bg-red-700 text-white" : "bg-neutral-100 text-neutral-700"}`}
+                className={`min-h-12 rounded-full px-4 py-2 text-base font-medium ${on ? "bg-red-700 text-white" : "bg-neutral-100 text-neutral-700"}`}
               >
                 {r}
               </button>
@@ -106,7 +106,7 @@ export default function FailReasonSheet({ title, onConfirm, onCancel }: Props) {
               onClick={toggleDictation}
               aria-label={dictation.listening ? "Dejar de escuchar" : "Dictar la nota"}
               aria-pressed={dictation.listening}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border ${
                 dictation.listening ? "animate-pulse border-red-500 bg-red-50 text-red-600" : "border-neutral-300 bg-white text-neutral-700"
               }`}
             >

@@ -15,10 +15,12 @@ type Props = {
   onAceptar(): void;
   onRechazar(): void;
   onNoEntregado(): void;
+  /** Hay un paso guardado en el teléfono sin confirmar. */
+  pendiente?: boolean;
 };
 
 /** Ficha del pedido. Antes de aceptar solo hay zona, artículos y cobro; después, cliente, dirección y detalle. */
-export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAceptar, onRechazar, onNoEntregado }: Props) {
+export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAceptar, onRechazar, onNoEntregado, pendiente = false }: Props) {
   // Si la ficha se abrió con el pedido en la calle, el panel sigue montado al entregarlo (para la celebración).
   const [enPuerta] = useState(() => e.status === "en_camino" || e.status === "en_destino");
   const tel = telefono(e.customer?.phone);
@@ -63,9 +65,9 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
           {e.details_visible ? (
             <>
               <section className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-                <p className="text-sm text-neutral-500">Cliente</p>
+                <p className="text-sm text-neutral-600">Cliente</p>
                 <p className="text-xl font-semibold">{e.customer?.name || "Sin nombre"}</p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
                   {tel ? (
                     <>
                       <a href={enlaceLlamar(tel)} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-brand text-lg font-semibold text-white">
@@ -81,11 +83,11 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
                     <p className="col-span-2 text-base text-neutral-600">El pedido no trae teléfono.</p>
                   )}
                 </div>
-                {tel && <p className="mt-2 text-center text-xs text-neutral-500">Si no tiene WhatsApp, usa Llamar</p>}
+                {tel && <p className="mt-2 text-center text-xs text-neutral-600">Si no tiene WhatsApp, usa Llamar</p>}
               </section>
 
               <section className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-                <p className="flex items-center gap-1 text-sm text-neutral-500">
+                <p className="flex items-center gap-1 text-sm text-neutral-600">
                   <MapPin className="h-4 w-4" aria-hidden />
                   Dirección
                 </p>
@@ -95,7 +97,7 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
 
               {e.note && (
                 <section className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-                  <p className="flex items-center gap-1 text-sm text-neutral-500">
+                  <p className="flex items-center gap-1 text-sm text-neutral-600">
                     <StickyNote className="h-4 w-4" aria-hidden />
                     Nota del pedido
                   </p>
@@ -104,7 +106,7 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
               )}
 
               <section className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-                <p className="text-sm text-neutral-500">Lo que lleva · {resumenArticulos(e)}</p>
+                <p className="text-sm text-neutral-600">Lo que lleva · {resumenArticulos(e)}</p>
                 <ul className="mt-1 divide-y divide-neutral-100">
                   {(e.line_items ?? []).map((l, i) => (
                     <li key={i} className="flex gap-3 py-2 text-base">
@@ -120,7 +122,7 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
                   <dl className="mt-2 border-t border-neutral-100 pt-2 text-sm">
                     {extras.map((a) => (
                       <div key={a.clave} className="flex gap-2 py-0.5">
-                        <dt className="text-neutral-500 first-letter:uppercase">{a.clave}:</dt>
+                        <dt className="text-neutral-600 first-letter:uppercase">{a.clave}:</dt>
                         <dd className="font-medium">{a.valor}</dd>
                       </div>
                     ))}
@@ -134,7 +136,7 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
               <p className="text-base text-neutral-700">
                 {resumenArticulos(e)} · {euros(e.total_cents, e.currency)}
               </p>
-              <p className="mt-3 text-sm text-neutral-500">
+              <p className="mt-3 text-sm text-neutral-600">
                 {e.status === "asignada" ? "El nombre, el teléfono y la dirección aparecen cuando aceptas el pedido." : "Los datos del cliente ya no están disponibles."}
               </p>
             </section>
@@ -149,8 +151,8 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
 
         {e.status === "asignada" && (
           <footer className="space-y-2 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-            <SlideToConfirm label="Desliza para aceptar" onConfirm={onAceptar} busy={ocupada} />
-            <button onClick={onRechazar} disabled={ocupada} className="min-h-12 w-full rounded-2xl text-base font-medium text-red-700 disabled:opacity-40">
+            <SlideToConfirm label="Desliza para aceptar" onConfirm={onAceptar} busy={ocupada} disabled={pendiente} />
+            <button onClick={onRechazar} disabled={ocupada || pendiente} className="min-h-12 w-full rounded-2xl text-base font-medium text-red-700 disabled:opacity-40">
               No puedo llevarlo
             </button>
           </footer>

@@ -2,6 +2,7 @@
 
 import { ChevronsRight, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { avance, confirma, tecla, UMBRAL } from "@/lib/reparto/deslizar";
 
 type Props = {
   /** «Desliza para aceptar», «Desliza para iniciar ruta», «Desliza para entregar»… */
@@ -13,7 +14,6 @@ type Props = {
   tone?: "verde" | "sol";
 };
 
-const UMBRAL = 0.85;
 const TIRADOR = 56; // px
 
 /**
@@ -57,7 +57,7 @@ export default function SlideToConfirm({ label, onConfirm, disabled = false, bus
     if (!arrastre.current) return;
     arrastre.current = null;
     setMoviendo(false);
-    if (p >= UMBRAL) confirmar();
+    if (confirma(p)) confirmar();
     else setP(0);
   }
 
@@ -89,7 +89,7 @@ export default function SlideToConfirm({ label, onConfirm, disabled = false, bus
           onPointerMove={(e) => {
             const a = arrastre.current;
             if (!a || a.id !== e.pointerId) return;
-            setP(Math.min(1, Math.max(0, a.p0 + (e.clientX - a.x0) / recorrido())));
+            setP(avance(a.p0, e.clientX - a.x0, recorrido()));
           }}
           onPointerUp={soltar}
           onPointerCancel={() => {
@@ -99,11 +99,10 @@ export default function SlideToConfirm({ label, onConfirm, disabled = false, bus
           }}
           onKeyDown={(e) => {
             if (bloqueado) return;
-            if (e.key === "ArrowRight" || e.key === "ArrowUp") setP((v) => Math.min(1, v + 0.25));
-            else if (e.key === "ArrowLeft" || e.key === "ArrowDown") setP((v) => Math.max(0, v - 0.25));
-            else if (e.key === "Home" || e.key === "Escape") setP(0);
-            else if (e.key === "End" || ((e.key === "Enter" || e.key === " ") && p >= 1)) confirmar();
-            else return;
+            const r = tecla(p, e.key);
+            if (!r) return;
+            if (r.confirmar) confirmar();
+            else setP(r.p);
             e.preventDefault();
           }}
           className={`absolute top-1 flex h-14 w-14 touch-none items-center justify-center rounded-full shadow-md outline-none focus-visible:ring-4 focus-visible:ring-sol ${color} ${bloqueado ? "" : "cursor-grab active:cursor-grabbing"}`}

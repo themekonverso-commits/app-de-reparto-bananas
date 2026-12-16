@@ -16,15 +16,32 @@ export class ErrorReparto extends Error {
 }
 
 /** Mensajes claros para lo que puede pasar en la calle. */
-const MENSAJES: Record<string, string> = {
+export const MENSAJES: Record<string, string> = {
+  sin_conexion: "Sin conexión. Inténtalo cuando vuelva la señal.",
+  en_cola: "Sin conexión, lo enviamos cuando vuelva la señal.",
   no_es_tu_entrega: "Este pedido ya no es tuyo.",
+  no_eres_repartidor: "Tu cuenta no está dada de alta en banana's.",
   sesion_requerida: "Tu sesión ha caducado. Vuelve a entrar.",
   sesion_no_valida: "Tu sesión ha caducado. Vuelve a entrar.",
+  transicion_no_valida: "Este pedido ha cambiado. Hemos actualizado la lista.",
+  cobro_pendiente: "Cobra el pedido antes de entregarlo.",
+  no_encontrado: "Este pedido ya no existe.",
+  reparto_sin_configurar: "banana's aún no ha activado el reparto.",
   konpify_no_responde: "No se pudo hablar con banana's. Inténtalo de nuevo.",
 };
 
+/** Lo que se le dice al repartidor ante cualquier fallo, siempre en español. */
+export function mensajeDe(estado: number, codigo: string, delServidor?: string): string {
+  if (MENSAJES[codigo]) return MENSAJES[codigo];
+  if (estado === 429) return "Demasiados intentos seguidos. Espera un momento.";
+  if (estado >= 500) return "banana's no responde ahora mismo. Lo reintentamos.";
+  return delServidor || "Algo ha fallado. Inténtalo de nuevo.";
+}
+
 export const nuevaClave = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+const ESPERA_MS = 15_000;
 
 export async function reparto<T>(metodo: "GET" | "POST" | "PUT", ruta: string, opciones: { cuerpo?: unknown; idem?: string } = {}): Promise<T> {
   let r: Response;
@@ -37,14 +54,16 @@ export async function reparto<T>(metodo: "GET" | "POST" | "PUT", ruta: string, o
       },
       body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
       cache: "no-store",
+      // Con mala cobertura una petición puede quedarse colgada: a los 15 s cuenta como sin conexión.
+      signal: typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(ESPERA_MS) : undefined,
     });
   } catch {
-    throw new ErrorReparto(0, "sin_conexion", "Sin conexión.");
+    throw new ErrorReparto(0, "sin_conexion", MENSAJES.sin_conexion);
   }
   const datos = (await r.json().catch(() => null)) as { error?: { codigo?: string; mensaje?: string } } | null;
   if (!r.ok) {
     const codigo = datos?.error?.codigo ?? "error";
-    throw new ErrorReparto(r.status, codigo, MENSAJES[codigo] ?? datos?.error?.mensaje ?? "Algo ha fallado. Inténtalo de nuevo.");
+    throw new ErrorReparto(r.status, codigo, mensajeDe(r.status, codigo, datos?.error?.mensaje));
   }
   return datos as T;
 }

@@ -1,11 +1,11 @@
 "use client";
 
-import { Banknote, ChevronRight, Clock, MapPin } from "lucide-react";
+import { Banknote, ChevronRight, Clock, CloudOff, MapPin } from "lucide-react";
 import { cobro, direccion, euros, hora, resumenArticulos, zona } from "@/lib/reparto/formato";
 import { ETIQUETA_ESTADO, type Entrega } from "@/lib/reparto/tipos";
 import SlideToConfirm from "../SlideToConfirm";
 
-type Props = { entrega: Entrega; zonaHoraria: string; ocupada: boolean; onAbrir(): void; onAceptar(): void; onRechazar(): void };
+type Props = { entrega: Entrega; zonaHoraria: string; ocupada: boolean; /** Hay un paso guardado en el teléfono sin confirmar. */ pendiente?: boolean; onAbrir(): void; onAceptar(): void; onRechazar(): void };
 
 const TONO: Partial<Record<Entrega["status"], string>> = {
   aceptada: "bg-brand-soft text-brand-dark",
@@ -16,7 +16,7 @@ const TONO: Partial<Record<Entrega["status"], string>> = {
 };
 
 /** Un pedido en la bandeja: zona (o calle si ya está aceptado), hora, artículos, total y lo que hay que cobrar. */
-export default function Tarjeta({ entrega: e, zonaHoraria, ocupada, onAbrir, onAceptar, onRechazar }: Props) {
+export default function Tarjeta({ entrega: e, zonaHoraria, ocupada, pendiente = false, onAbrir, onAceptar, onRechazar }: Props) {
   const nueva = e.status === "asignada";
   const aCobrar = cobro(e);
   const calle = e.details_visible ? direccion(e.address).calle : "";
@@ -25,7 +25,7 @@ export default function Tarjeta({ entrega: e, zonaHoraria, ocupada, onAbrir, onA
     <article className={`rounded-3xl bg-white p-4 shadow-sm ${nueva ? "ring-2 ring-sol" : ""}`}>
       <button onClick={onAbrir} className="flex w-full items-start gap-3 text-left" aria-label={`Abrir el pedido ${e.order.name}`}>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-sm text-neutral-600">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-600">
             <span className="font-semibold text-tinta">{e.order.name}</span>
             {!nueva && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONO[e.status] ?? "bg-neutral-200"}`}>{ETIQUETA_ESTADO[e.status]}</span>}
             <span className="flex items-center gap-1">
@@ -51,12 +51,18 @@ export default function Tarjeta({ entrega: e, zonaHoraria, ocupada, onAbrir, onA
           {aCobrar}
         </p>
       )}
+      {pendiente && (
+        <p className="mt-2 flex items-center gap-2 rounded-2xl bg-neutral-100 px-3 py-2 text-sm font-semibold text-neutral-800">
+          <CloudOff className="h-4 w-4 shrink-0" aria-hidden />
+          Pendiente de enviar
+        </p>
+      )}
       {e.status === "fallida" && e.fail_reason && <p className="mt-2 pl-6 text-sm text-red-800">{e.fail_reason}</p>}
 
       {nueva && (
         <div className="mt-3 space-y-1">
-          <SlideToConfirm label="Desliza para aceptar" onConfirm={onAceptar} busy={ocupada} />
-          <button onClick={onRechazar} disabled={ocupada} className="min-h-11 w-full rounded-2xl text-base font-medium text-red-700 disabled:opacity-40">
+          <SlideToConfirm label="Desliza para aceptar" onConfirm={onAceptar} busy={ocupada} disabled={pendiente} />
+          <button onClick={onRechazar} disabled={ocupada || pendiente} className="min-h-12 w-full rounded-2xl text-base font-medium text-red-700 disabled:opacity-40">
             No puedo llevarlo
           </button>
         </div>

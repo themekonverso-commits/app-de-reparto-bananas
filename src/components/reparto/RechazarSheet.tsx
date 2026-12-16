@@ -31,13 +31,13 @@ export default function RechazarSheet({ pedido, ocupado, onConfirm, onCancel }: 
             </h2>
             <p className="text-sm text-neutral-600">Pedido {pedido}. Se lo decimos a banana&apos;s para que lo reasigne.</p>
           </div>
-          <button onClick={onCancel} aria-label="Cerrar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-100">
+          <button onClick={onCancel} aria-label="Cerrar" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral-100">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Motivos">
           {MOTIVOS.map((m) => (
-            <button key={m} aria-pressed={elegido === m} onClick={() => setElegido(elegido === m ? null : m)} className={`min-h-11 rounded-full px-4 text-base font-medium ${elegido === m ? "bg-brand text-white" : "bg-brand-soft text-tinta"}`}>
+            <button key={m} aria-pressed={elegido === m} onClick={() => setElegido(elegido === m ? null : m)} className={`min-h-12 rounded-full px-4 text-base font-medium ${elegido === m ? "bg-brand text-white" : "bg-brand-soft text-tinta"}`}>
               {m}
             </button>
           ))}

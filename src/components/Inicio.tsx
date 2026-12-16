@@ -4,6 +4,7 @@ import { SignOutButton, UserButton } from "@clerk/nextjs";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorReparto, vincular, type Yo } from "@/lib/reparto/cliente";
+import { COPIA_YO, guardarCopia, leerCopia } from "@/lib/reparto/copia";
 import Bandeja from "./reparto/Bandeja";
 
 type Estado = { fase: "cargando" } | { fase: "dentro"; yo: Yo } | { fase: "sin-alta" } | { fase: "error"; mensaje: string };
@@ -17,8 +18,13 @@ export default function Inicio() {
   const entrar = useCallback(async () => {
     setEstado({ fase: "cargando" });
     try {
-      setEstado({ fase: "dentro", yo: await vincular() });
+      const yo = await vincular();
+      guardarCopia(COPIA_YO, yo);
+      setEstado({ fase: "dentro", yo });
     } catch (e) {
+      // Sin señal al abrir: se entra con la última cuenta comprobada en este teléfono.
+      const copia = e instanceof ErrorReparto && (e.estado === 0 || e.estado >= 500) ? leerCopia<Yo>(COPIA_YO) : null;
+      if (copia) return setEstado({ fase: "dentro", yo: copia.datos });
       if (e instanceof ErrorReparto && e.codigo === "no_eres_repartidor") setEstado({ fase: "sin-alta" });
       else setEstado({ fase: "error", mensaje: e instanceof ErrorReparto ? e.message : "Algo ha fallado. Inténtalo de nuevo." });
     }
@@ -41,7 +47,8 @@ export default function Inicio() {
               {store.name} · {VEHICULO[courier.vehicle] ?? courier.vehicle}
             </p>
           </div>
-          <UserButton />
+          {/* El botón de la cuenta mide 28 px: se le da un área de toque de 48. */}
+          <UserButton appearance={{ elements: { userButtonTrigger: { width: 48, height: 48, justifyContent: "center" } } }} />
         </header>
         <Bandeja zonaHoraria={store.timezone} salidaTienda={store.start ? { label: store.start.label ?? store.name, location: { lat: store.start.lat, lng: store.start.lng } } : null} />
       </main>

@@ -4,6 +4,8 @@ import { optimizeStops, START_ID, type CachedMatrix } from "../route";
 import { useRoute } from "../store";
 import type { StartPoint, Stop } from "../types";
 import { ErrorReparto, nuevaClave, reparto } from "./cliente";
+import { alRecuperar, COPIA_RUTA, guardarCopia, leerCopia } from "./copia";
+import { useEntregas } from "./entregas";
 import { direccion } from "./formato";
 import { situar, type Situada } from "./situar";
 import type { Entrega } from "./tipos";
@@ -91,6 +93,22 @@ type Estado = {
   iniciar(): Promise<boolean>;
 };
 
+/** La ruta de Konpify; sin señal, la última guardada en el teléfono, sin las paradas que ya se han cerrado aquí. */
+async function leerRuta(): Promise<RutaKonpify | null> {
+  try {
+    const { route } = await reparto<{ route: RutaKonpify | null }>("GET", "ruta");
+    guardarCopia(COPIA_RUTA, route);
+    return route;
+  } catch (e) {
+    const copia = e instanceof ErrorReparto && (e.estado === 0 || e.estado >= 500) ? leerCopia<RutaKonpify | null>(COPIA_RUTA) : null;
+    if (!copia) throw e;
+    if (!copia.datos) return null;
+    const estado = new Map(useEntregas.getState().entregas.map((x) => [x.id, x.status]));
+    const abiertas = copia.datos.stops.filter((x) => !["entregada", "fallida"].includes(estado.get(x.id) ?? x.status));
+    return { ...copia.datos, stops: alRecuperar({ en: copia.en, datos: abiertas }, Date.now()) };
+  }
+}
+
 const mensaje = (e: unknown) => (e instanceof ErrorReparto ? e.message : "Algo ha fallado. Inténtalo de nuevo.");
 
 export const useRuta = create<Estado>()((set, get) => {
@@ -126,7 +144,7 @@ export const useRuta = create<Estado>()((set, get) => {
     async cargar(salida) {
       set({ cargando: true, error: null });
       try {
-        const { route } = await reparto<{ route: RutaKonpify | null }>("GET", "ruta");
+        const route = await leerRuta();
         const motor = useRoute.getState();
         if (!route || route.stops.length === 0) {
           motor.setStops([], false);

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import LimpiarCopias from "./reparto/LimpiarCopias";
 
 /** Marco de las pantallas de entrar y crear cuenta. */
 export default function AuthScreen({ children }: { children: ReactNode }) {
@@ -10,6 +11,7 @@ export default function AuthScreen({ children }: { children: ReactNode }) {
         <h1 className="mt-3 font-titulo text-3xl font-extrabold tracking-tight text-sol">Reparto</h1>
         <p className="mt-1 text-sm text-crema/80">Entra con el email que diste en banana&apos;s.</p>
       </div>
+      <LimpiarCopias />
       {children}
     </div>
   );

@@ -591,7 +591,7 @@ export default function NavigationView({ onExit, reparto }: { onExit: () => void
 
 /** Flechas para repasar las paradas (anterior / siguiente) sin cambiar de destino. */
 function BrowseRow({ label, badge, onPrev, onNext }: { label: string; badge?: string; onPrev: (() => void) | null; onNext: (() => void) | null }) {
-  const arrow = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-800 disabled:text-neutral-300";
+  const arrow = "flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-800 disabled:text-neutral-300";
   return (
     <div className="mb-1 flex items-center gap-2">
       <button onClick={onPrev ?? undefined} disabled={!onPrev} aria-label="Parada anterior" className={arrow}>
@@ -849,7 +849,7 @@ function Menu({ onSkip, onExit }: { onSkip: () => void; onExit: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Más opciones" className="h-full rounded-xl bg-neutral-100 px-4 text-xl font-bold text-neutral-700">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Más opciones" className="h-full min-h-12 min-w-12 rounded-xl bg-neutral-100 px-4 text-xl font-bold text-neutral-700">
         <Ellipsis className="h-5 w-5" aria-hidden />
       </button>
       {open && (
@@ -859,7 +859,7 @@ function Menu({ onSkip, onExit }: { onSkip: () => void; onExit: () => void }) {
               setOpen(false);
               onSkip();
             }}
-            className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium hover:bg-neutral-50"
+            className="flex min-h-12 w-full items-center gap-2 px-4 py-3 text-left text-base font-medium hover:bg-neutral-50"
           >
             <SkipForward className="h-4 w-4" aria-hidden /> Saltar (dejar para el final)
           </button>
@@ -940,7 +940,7 @@ function RoundButton({ children, label, onClick, active = false }: { children: R
       aria-label={label}
       title={label}
       aria-pressed={active}
-      className={`flex h-11 w-11 items-center justify-center rounded-full text-xl shadow-lg ${active ? "bg-amber-400" : "bg-white"}`}
+      className={`flex h-12 w-12 items-center justify-center rounded-full text-xl shadow-lg ${active ? "bg-amber-400" : "bg-white"}`}
     >
       {children}
     </button>

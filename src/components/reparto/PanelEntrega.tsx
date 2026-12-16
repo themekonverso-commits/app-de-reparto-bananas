@@ -1,9 +1,10 @@
 "use client";
 
-import { Banknote, CreditCard, MapPinCheck, X } from "lucide-react";
+import { Banknote, CloudOff, CreditCard, MapPinCheck, X } from "lucide-react";
 import { useState } from "react";
 import { ErrorReparto } from "@/lib/reparto/cliente";
-import { useEntregas } from "@/lib/reparto/entregas";
+import type { Resultado } from "@/lib/reparto/cola";
+import { NOMBRE_ACCION, useEntregas } from "@/lib/reparto/entregas";
 import { euros } from "@/lib/reparto/formato";
 import SlideToConfirm from "../SlideToConfirm";
 import Celebracion from "./Celebracion";
@@ -24,11 +25,12 @@ type Props = {
 export default function PanelEntrega({ id, cerca = false, onEntregada, onNoEntregado }: Props) {
   const entrega = useEntregas((s) => s.entregas.find((e) => e.id === id));
   const ocupada = useEntregas((s) => Boolean(s.ocupadas[id]));
+  const pendiente = useEntregas((s) => s.pendientes[id]);
   const { llegar, cobrar, entregar } = useEntregas.getState();
   const [error, setError] = useState<string | null>(null);
   const [celebrando, setCelebrando] = useState(false);
 
-  async function hacer(fn: () => Promise<void>, alTerminar?: () => void) {
+  async function hacer(fn: () => Promise<Resultado>, alTerminar?: () => void) {
     setError(null);
     try {
       await fn();
@@ -39,6 +41,18 @@ export default function PanelEntrega({ id, cerca = false, onEntregada, onNoEntre
   }
 
   if (celebrando) return <Celebracion onFin={onEntregada} />;
+  // Un paso sin confirmar bloquea el siguiente: no se cobra ni se entrega sobre algo que Konpify aún no sabe.
+  if (pendiente && entrega) {
+    return (
+      <div role="status" className="flex items-start gap-3 rounded-2xl bg-neutral-100 px-4 py-3 text-tinta">
+        <CloudOff className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
+        <p className="text-base">
+          <strong className="block">Pendiente de enviar: {NOMBRE_ACCION[pendiente].toLowerCase()}</strong>
+          Sin conexión. Lo enviamos cuando vuelva la señal y podrás seguir con este pedido.
+        </p>
+      </div>
+    );
+  }
   if (!entrega) return <p className="py-3 text-center text-base text-neutral-600">Cargando el pedido…</p>;
   if (entrega.status !== "en_camino" && entrega.status !== "en_destino") return null;
 

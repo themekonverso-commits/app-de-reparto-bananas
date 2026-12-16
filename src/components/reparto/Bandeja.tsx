@@ -1,12 +1,12 @@
 "use client";
 
-import { RefreshCw, Route, WifiOff } from "lucide-react";
+import { CloudOff, RefreshCw, Route, WifiOff, X } from "lucide-react";
 import { SignOutButton } from "@clerk/nextjs";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { avisarPedidoNuevo, prepararSonido } from "@/lib/reparto/aviso";
-import { ErrorReparto } from "@/lib/reparto/cliente";
+import { ErrorReparto, MENSAJES } from "@/lib/reparto/cliente";
 import { nuevasAsignadas, useEntregas } from "@/lib/reparto/entregas";
 import { zona } from "@/lib/reparto/formato";
 import { CERRADAS, EN_CURSO, type Entrega } from "@/lib/reparto/tipos";
@@ -28,7 +28,8 @@ const CADA_MS = 10_000;
 
 /** Bandeja del repartidor: pedidos nuevos, en curso y hechos hoy. Con la app abierta consulta cada 10 s y suena. */
 export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: string; salidaTienda: StartPoint | null }) {
-  const { entregas, cargadoEn, error, ocupadas, cargar, aceptar, rechazar, fallar } = useEntregas();
+  const { entregas, cargadoEn, deCopia, error, ocupadas, pendientes, avisoCola, cargar, aceptar, rechazar, fallar, enviarPendientes, cerrarAvisoCola } = useEntregas();
+  const enCola = Object.keys(pendientes).length;
   /** Pedido del que se está apuntando por qué no se entregó (desde la ficha). */
   const [fallando, setFallando] = useState<string | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -38,6 +39,8 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
   const conocidas = useRef<Set<string> | null>(null);
 
   const consultar = useCallback(async () => {
+    // Primero sale lo que haya en cola; después se lee la lista.
+    await enviarPendientes().catch(() => undefined);
     const lista = await cargar();
     if (!lista) return;
     // La primera carga no suena: solo lo que llega después.
@@ -46,7 +49,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
       if (nuevas.length) avisarPedidoNuevo(nuevas.length, zona(nuevas[0].area));
     }
     conocidas.current = new Set(lista.map((e) => e.id));
-  }, [cargar]);
+  }, [cargar, enviarPendientes]);
 
   useEffect(() => {
     void consultar();
@@ -70,9 +73,9 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
     return () => clearTimeout(t);
   }, [aviso]);
 
-  async function hacer(fn: () => Promise<void>) {
+  async function hacer(fn: () => Promise<unknown>) {
     try {
-      await fn();
+      if ((await fn()) === "en_cola") setAviso(MENSAJES.en_cola);
     } catch (e) {
       setAviso(e instanceof ErrorReparto ? e.message : "Algo ha fallado. Inténtalo de nuevo.");
     }
@@ -91,6 +94,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
       entrega={e}
       zonaHoraria={zonaHoraria}
       ocupada={Boolean(ocupadas[e.id])}
+      pendiente={Boolean(pendientes[e.id])}
       onAbrir={() => setAbierta(e.id)}
       onAceptar={() => hacer(() => aceptar(e.id))}
       onRechazar={() => setRechazando(e.id)}
@@ -102,8 +106,22 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
       {error && !sesionCaducada && (
         <p role="status" className="flex items-center gap-2 rounded-2xl bg-red-100 px-3 py-2 text-sm text-red-900">
           <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
-          {error.estado === 0 ? "Sin conexión. Se reintenta solo." : error.message}
+          {error.estado === 0 ? (deCopia ? "Sin conexión. Ves la última lista guardada en el teléfono." : "Sin conexión. Se reintenta solo.") : error.message}
         </p>
+      )}
+      {enCola > 0 && (
+        <p role="status" className="flex items-center gap-2 rounded-2xl bg-sol px-3 py-2 text-sm font-semibold text-tinta">
+          <CloudOff className="h-4 w-4 shrink-0" aria-hidden />
+          {enCola === 1 ? "1 paso pendiente de enviar." : `${enCola} pasos pendientes de enviar.`} Salen solos al volver la señal.
+        </p>
+      )}
+      {avisoCola && (
+        <div role="alert" className="flex items-start gap-2 rounded-2xl bg-red-100 px-3 py-2 text-base text-red-900">
+          <p className="flex-1">{avisoCola}</p>
+          <button onClick={cerrarAvisoCola} aria-label="Cerrar el aviso" className="-m-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
       )}
       {sesionCaducada && (
         <div role="alert" className="rounded-2xl bg-red-100 px-3 py-3 text-base text-red-900">
@@ -162,7 +180,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
         </section>
       )}
 
-      <button onClick={() => void consultar()} className="mx-auto flex min-h-11 items-center gap-2 rounded-full px-4 text-sm text-neutral-600">
+      <button onClick={() => void consultar()} className="mx-auto flex min-h-12 items-center gap-2 rounded-full px-4 text-sm text-neutral-700">
         <RefreshCw className="h-4 w-4" aria-hidden />
         Actualizar
       </button>
@@ -183,7 +201,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
                 actions: (stop, ctx) => <PanelEntrega key={stop.id} id={stop.id} cerca={ctx.arrived} onEntregada={ctx.delivered} onNoEntregado={ctx.failed} />,
                 onFail: async (stop, motivo) => {
                   try {
-                    await fallar(stop.id, motivo || "Sin motivo");
+                    if ((await fallar(stop.id, motivo || "Sin motivo")) === "en_cola") setAviso(MENSAJES.en_cola);
                     return true;
                   } catch (e) {
                     setAviso(e instanceof ErrorReparto ? e.message : "No se pudo guardar. Inténtalo de nuevo.");
@@ -202,6 +220,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
           entrega={ficha}
           zonaHoraria={zonaHoraria}
           ocupada={Boolean(ocupadas[ficha.id])}
+          pendiente={Boolean(pendientes[ficha.id])}
           onCerrar={() => setAbierta(null)}
           onAceptar={() => hacer(() => aceptar(ficha.id))}
           onRechazar={() => setRechazando(ficha.id)}
@@ -215,9 +234,10 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
             onCancel={() => setFallando(null)}
             onConfirm={(motivo) =>
               hacer(async () => {
-                await fallar(fallando, motivo || "Sin motivo");
+                const r = await fallar(fallando, motivo || "Sin motivo");
                 setFallando(null);
                 setAbierta(null);
+                return r;
               })
             }
           />
@@ -230,9 +250,10 @@ export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: st
           onCancel={() => setRechazando(null)}
           onConfirm={(motivo) =>
             hacer(async () => {
-              await rechazar(paraRechazar.id, motivo);
+              const r = await rechazar(paraRechazar.id, motivo);
               setRechazando(null);
               setAbierta(null);
+              return r;
             })
           }
         />

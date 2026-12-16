@@ -27,7 +27,7 @@ export default function ResumenRuta({ onSalir }: { onSalir(): void }) {
         </div>
       </dl>
       {t.fallidas > 0 && <p className="mt-2 text-sm text-red-800">{t.fallidas === 1 ? "1 pedido sin entregar" : `${t.fallidas} pedidos sin entregar`}</p>}
-      <p className="mt-2 text-xs text-neutral-500">Totales de hoy. El efectivo se entrega en banana&apos;s.</p>
+      <p className="mt-2 text-xs text-neutral-600">Totales de hoy. El efectivo se entrega en banana&apos;s.</p>
       <button onClick={onSalir} className="mt-3 min-h-14 w-full rounded-2xl bg-brand text-lg font-semibold text-white">
         Volver a los pedidos
       </button>
