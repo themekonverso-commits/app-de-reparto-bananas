@@ -162,12 +162,35 @@ Sin comprobar (necesitan un móvil o un trayecto con radar):
 
 **Incidente (resuelto):** al abrir la consola de Google Maps con tu sesión, Google creó automáticamente una clave «Maps Platform API Key» en el proyecto **fidelia** (el que estaba activo). No se activó ninguna API. Borré esa clave en el momento (se puede restaurar 30 días en «Restablecer credenciales borradas») y comprobé que el cliente OAuth y la cuenta de servicio de Fidelía siguen intactos y que la lista de APIs activas no cambió.
 
-## Notas para la fase 8
+## Fase 8 · qué se hizo
 
-- `NavigationView` marca «Entregado» y «No entregado» solo en `useRoute` (local). Hay que llevar esas dos acciones a Konpify (`llegar`, `cobrar`, `entregar`, `fallar`) y pedir el cobro antes de entregar si `payment.to_collect_cents > 0`.
-- En producción (tienda de pruebas) hay una ruta `en_curso` con siete paradas «En camino».
-- El modo simulado sirve para llegar a una parada sin GPS.
+**Hecho el 2026-12-17.** En la calle, cada parada pasa por tres pasos que se guardan en Konpify: llegar, cobrar y entregar.
 
-## Siguiente paso (fase 8)
+- `useEntregas` tiene `llegar`, `cobrar(id, "efectivo" | "datafono")`, `entregar` y `fallar(id, motivo)`, cada una con su clave de idempotencia.
+- `src/components/reparto/PanelEntrega.tsx`: «He llegado» (resaltado cuando la navegación dice que has llegado) → tarjeta amarilla con el total, «paga con» y cambio, y los botones «Cobrado en efectivo» y «Cobrado con datáfono» → «Desliza para entregar». El deslizador no existe mientras el pedido esté sin cobrar, y Konpify lo rechaza igualmente (422 `cobro_pendiente`). Un pedido ya pagado salta el cobro.
+- `Celebracion.tsx`: «¡Pedido entregado!» a pantalla completa 1,5 s, mico saltando y confeti verde y amarillo; sin animación con «reducir movimiento».
+- `NavigationView` recibe `reparto` (botones de la parada, guardar «No entregado» y panel final). En reparto cada parada es un pedido (no se agrupan por calle), no hay «Deshacer» y las paradas que no son el destino solo se miran.
+- `ResumenRuta.tsx` + `src/lib/reparto/resumen.ts`: «¡Ruta terminada!» con entregas, efectivo, datáfono y pedidos sin entregar (totales de hoy).
+- La ficha del pedido muestra el mismo panel cuando está en camino o en la puerta, y «No entregado» abre la hoja de motivos (adaptados a domicilio: ausente, no contesta, dirección incorrecta, sin acceso al portal, rechaza el pedido, no tiene para pagar).
+- Konpify: `tienda-pruebas.mts --pedido --pagado` y `--pedido --efectivo` (contra entrega, paga con 20, cambio 12,50).
 
-Llegada, cobro y entrega: «He llegado», cobro en efectivo o datáfono con el cambio, «Desliza para entregar», «No entregado» con motivo, y resumen al terminar la ruta. Releer la fase 8 de `PROMPT-REPARTO-FASES.md` antes de empezar.
+**Comprobado en la tienda `pruebas-reparto` (producción de Konpify), desde la app en local:**
+
+| Recorrido | Resultado en Konpify |
+| --- | --- |
+| #1009 contra entrega: llegar → cobrado en efectivo → entregar (desde la ficha) | entregada · pedido `delivered` · pago `paid` · cobro efectivo 7,50 € |
+| #1008 ya pagado: llegar → entregar, sin paso de cobro | entregada · `delivered` · `paid` · sin cobro apuntado |
+| #1005: llegar → cobrado con datáfono → entregar (desde la navegación, con celebración) | entregada · `delivered` · `paid` · cobro datáfono |
+| #1001: «No entregado» con motivo «Ausente» | fallida · motivo guardado · pago sigue pendiente |
+| Entregar sin cobrar (4 pedidos, por API) | 422 en los cuatro |
+| Última parada → resumen | 8 entregas · 30,00 € efectivo · 22,50 € datáfono · 1 sin entregar |
+
+Tests 129/129, `tsc` y `eslint` limpios. Sin desbordes a 390 y 1440 px. Publicado en https://bananas-reparto.vercel.app.
+
+**Sin comprobar:** el aviso «parece que ya estás en la puerta» con GPS real (el panel no tiene ubicación), la página de seguimiento de la web (no enseña pedidos de la tienda de pruebas) y todo en un móvil de verdad.
+
+**Estado de la tienda de pruebas:** pedidos #1001–#1009 cerrados (8 entregados, #1001 fallido). Para probar otra vez: `tienda-pruebas.mts --pedido [--pagado | --efectivo]`.
+
+## Siguiente paso (fase 9)
+
+Releer la fase 9 del prompt (`awk '/### Fase 9/,/### Fase 10/' docs/PROMPT-REPARTO-FASES.md`). Robustez: cola sin conexión para llegar, cobrar, entregar y fallar (hoy, sin red, la acción da error y hay que repetirla a mano; las claves de idempotencia ya están), reintentos y estados de error.
