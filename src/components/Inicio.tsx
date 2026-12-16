@@ -4,6 +4,7 @@ import { SignOutButton, UserButton } from "@clerk/nextjs";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorReparto, vincular, type Yo } from "@/lib/reparto/cliente";
+import Bandeja from "./reparto/Bandeja";
 
 type Estado = { fase: "cargando" } | { fase: "dentro"; yo: Yo } | { fase: "sin-alta" } | { fase: "error"; mensaje: string };
 
@@ -31,7 +32,7 @@ export default function Inicio() {
   if (estado.fase === "dentro") {
     const { courier, store } = estado.yo;
     return (
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col">
+      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col">
         <header className="flex items-center gap-3 bg-brand-dark px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 text-crema">
           <Image src="/marca/mico.webp" alt="" width={44} height={44} className="h-11 w-11 rounded-full ring-2 ring-sol" />
           <div className="min-w-0 flex-1">
@@ -42,11 +43,7 @@ export default function Inicio() {
           </div>
           <UserButton />
         </header>
-        <section className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-          <Image src="/marca/mico.webp" alt="" width={160} height={160} className="h-36 w-36 rounded-3xl" />
-          <h1 className="font-titulo text-2xl font-extrabold text-brand-dark">Todo listo</h1>
-          <p className="max-w-xs text-base text-tinta/80">Cuando banana&apos;s te asigne un pedido, aparecerá aquí.</p>
-        </section>
+        <Bandeja zonaHoraria={store.timezone} />
       </main>
     );
   }

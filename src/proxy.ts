@@ -14,6 +14,9 @@ const isPublic = createRouteMatcher([
   "/marca(.*)",
   // La API comprueba la sesión ella misma y responde 401 en JSON (auth.protect() daría un 404 sin cuerpo).
   "/api/reparto(.*)",
+  "/api/push(.*)",
+  // Avisos de Konpify: llegan sin sesión y se comprueban por su firma.
+  "/api/webhooks(.*)",
   "/basemaps-assets(.*)",
   "/maplibre(.*)",
 ]);

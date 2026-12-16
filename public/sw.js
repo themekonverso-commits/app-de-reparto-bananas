@@ -5,7 +5,7 @@
 //   primero la copia guardada, porque nunca cambian.
 // - El archivo del mapa (.pmtiles) NO pasa por aquí: lo guarda la propia app al pulsar
 //   "Descargar mapa", y se lee con peticiones parciales que este caché no sabe servir.
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL_CACHE = `reparto-shell-${VERSION}`;
 // Con conexión se espera a la red (una página vieja pediría archivos que ya no existen);
 // solo si no responde en este tiempo se usa la copia guardada.
@@ -38,8 +38,7 @@ self.addEventListener("fetch", (event) => {
   const immutable =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/basemaps-assets/") ||
-    url.pathname.startsWith("/maplibre/") ||
-    url.pathname.startsWith("/ocr/"); // lector de etiquetas: si cambian sus archivos, subir VERSION
+    url.pathname.startsWith("/maplibre/");
   event.respondWith(immutable ? cacheFirst(req) : staleWhileRevalidate(req, event));
 });
 
@@ -113,3 +112,34 @@ function withTimeout(promise, ms) {
     );
   });
 }
+
+// Avisos (Web Push): el servidor manda { titulo, cuerpo, etiqueta }, sin datos del cliente.
+self.addEventListener("push", (event) => {
+  let aviso = { titulo: "banana's Reparto", cuerpo: "Tienes novedades.", etiqueta: "reparto" };
+  try {
+    if (event.data) aviso = { ...aviso, ...event.data.json() };
+  } catch {
+    // aviso sin cuerpo legible: se muestra el genérico
+  }
+  event.waitUntil(
+    self.registration.showNotification(aviso.titulo, {
+      body: aviso.cuerpo,
+      tag: aviso.etiqueta,
+      renotify: true,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      vibrate: [180, 90, 180],
+    }),
+  );
+});
+
+// Al tocar el aviso: se trae la app al frente (o se abre).
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ventanas) => {
+      const abierta = ventanas.find((v) => new URL(v.url).origin === self.location.origin);
+      return abierta ? abierta.focus() : self.clients.openWindow("/");
+    }),
+  );
+});
