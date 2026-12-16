@@ -13,7 +13,7 @@ Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 | 5 | App: bandeja, avisos, aceptar y ficha | **hecha** (en producción) | bananas-reparto hasta el último de `main`; konpify `main` | `npm test` 121/121 (11 nuevas), `tsc`, lint limpios; build de Vercel OK; flujo real a 390×844 y 1440×900 contra `pruebas-reparto` | el aviso push en un móvil real (bloqueo 5); el sonido no se oye en pruebas automáticas |
 | 6 | App: ruta con varios pedidos | **hecha** (en producción) | bananas-reparto y konpify, último de `main` | `npm test` 125/125 (4 nuevas), `tsc`, lint limpios; build de Vercel OK; ruta real de 6 y 7 paradas a 390×844 y 1440×900 | arrastrar con el dedo (probado solo con los botones); la web de seguimiento con pedidos de prueba; salir desde el GPS real |
 | 7 | App: navegación y mico en moto | **hecha con el mapa propio** (en producción); mapa de Google bloqueado | bananas-reparto, último de `main` | `npm test` 127/127 (2 nuevas), `tsc`, lint limpios; build de Vercel OK; navegación simulada por Sevilla a 390×844 | mapa de Google (bloqueo 3); voz, vibración, pantalla encendida y aviso de radar real: solo en móvil |
-| 8 | App: llegada, cobro y entrega | pendiente | | | todo |
+| 8 | App: llegada, cobro y entrega | **hecha** (en producción) | bananas-reparto `046aa60`; konpify `cb59613` | `npm test` 129/129 (2 nuevas), `tsc`, lint limpios; build de Vercel OK; recorridos de efectivo, datáfono, ya pagado y no entregado contra `pruebas-reparto` a 390×844; bandeja a 1440×900 | aviso de llegada con GPS real y prueba en móvil (bloqueo 5); la web de seguimiento con pedidos de prueba |
 | 9 | Robustez | pendiente | | | todo |
 | 10 | Prueba completa, despliegue y entrega | pendiente | | | todo |
 
