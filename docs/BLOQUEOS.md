@@ -24,11 +24,18 @@ Opción B: crea tú el repositorio privado `bananas-reparto` en https://github.c
 
 **Mientras tanto:** repartidores de prueba en la tienda `pruebas-reparto`.
 
-## 3. Google Maps (solo si pide facturación)
+## 3. Mapa de Google en la navegación (opcional)
 
-Si al crear la clave Google Cloud pide activar la facturación o aceptar condiciones de pago, tendrás que hacerlo tú: yo nunca escribo datos de tarjeta. Los pasos exactos se apuntarán aquí en la fase 7 si llega el caso.
+La navegación funciona con el mapa propio (el de RutaVoz sin Google: gira con el rumbo y va sin conexión). Para tener además el mapa de Google hace falta una clave que no he creado, por dos motivos:
 
-**Mientras tanto:** el mapa propio de RutaVoz.
+- Tu sesión de Google Cloud abre por defecto el proyecto **fidelia** (el de Google Wallet de Fidelía). No voy a crear claves ahí. No vi el proyecto donde está la clave de RutaVoz.
+- Maps JavaScript API exige una cuenta de facturación activa en el proyecto.
+
+Si lo quieres:
+
+1. Dime en qué proyecto de Google Cloud está la clave de RutaVoz (o crea uno «bananas-reparto» con facturación).
+2. Crea una clave restringida a los sitios `https://bananas-reparto.vercel.app/*`, `https://reparto.bananasfresh.es/*` y `http://localhost:3096/*`, y solo a «Maps JavaScript API». Crea también un Map ID de tipo vectorial.
+3. Pásame la clave y el Map ID (son públicos, van en el navegador) y los pongo en Vercel como `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` y `NEXT_PUBLIC_GOOGLE_MAP_ID`. El código ya los usa si existen.
 
 ## 4. Dominio `reparto.bananasfresh.es`
 

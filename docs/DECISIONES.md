@@ -57,3 +57,8 @@ Formato: fecha · decisión · alternativa descartada · por qué.
 | 51 | 2026-12-17 | El orden se vuelve a proponer solo mientras no lo cambies a mano y no hayas salido | Reoptimizar siempre | Un pedido nuevo no debe deshacer el orden que el repartidor eligió, ni cambiar el destino en marcha |
 | 52 | 2026-12-17 | Hora estimada con 3 minutos por puerta | 2 min (RutaVoz) | Hay que subir, entregar y a veces cobrar |
 | 53 | 2026-12-17 | Una dirección que no está en el mapa va al final con aviso, pero sigue en la ruta | Sacarla de la ruta | El pedido hay que entregarlo igual |
+| 54 | 2026-12-17 | Mico en moto: variante 1 de 3 | Variantes 2 y 3 | Sombrero más grande y silueta más ancha: se distingue mejor a 48 px sobre el mapa |
+| 55 | 2026-12-17 | El mico es una imagen WebP dentro del marcador (96 y 192 px) y el resto de iconos siguen disponibles | Vectorizarlo o quitar los demás | Es un dibujo 3D que no se puede trazar bien; dejar la flecha por si alguien la prefiere no cuesta nada |
+| 56 | 2026-12-17 | El velocímetro avisa a partir de +5 km/h sobre el límite | +2 km/h (RutaVoz) | Lo pide la fase 7 y evita avisos por el baile del GPS |
+| 57 | 2026-12-17 | No se crea la clave de Google Maps: la navegación va con el mapa propio | Crear la clave en el proyecto que estaba activo (fidelia) | Ese proyecto es el de Fidelía (Google Wallet en producción) y Maps exige cuenta de facturación; no es una decisión que me toque |
+| 58 | 2026-12-17 | Borré la clave que Google creó sola en el proyecto fidelia al abrir la consola | Dejarla y avisar | La creé yo sin querer segundos antes, no tenía restricción de sitio y su valor salió en pantalla; el borrado se puede deshacer 30 días |

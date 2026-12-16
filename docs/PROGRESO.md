@@ -1,6 +1,6 @@
 # banana's Reparto · Progreso
 
-Última actualización: 2026-12-17 (fase 6 hecha; Mi ruta publicada).
+Última actualización: 2026-12-17 (fase 7 hecha salvo el mapa de Google, que queda como bloqueo 3).
 Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 
 | Fase | Contenido | Estado | Commits | Pruebas | Falta |
@@ -12,7 +12,7 @@ Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 | 4 | App: base desde RutaVoz, marca y acceso | **hecha** (en producción) | bananas-reparto `dcda8aa`…`0919343`, sin remoto; konpify `adb722c` | `npm test` 110/110, `tsc`, lint limpios; build de Vercel OK; navegador a 390×844 y 1440×900 en local y en producción | repositorio en GitHub (bloqueo 1); service worker sin comprobar (el navegador de la app no deja registrarlo); instancia de Clerk de producción (bloqueo 4) |
 | 5 | App: bandeja, avisos, aceptar y ficha | **hecha** (en producción) | bananas-reparto hasta el último de `main`; konpify `main` | `npm test` 121/121 (11 nuevas), `tsc`, lint limpios; build de Vercel OK; flujo real a 390×844 y 1440×900 contra `pruebas-reparto` | el aviso push en un móvil real (bloqueo 5); el sonido no se oye en pruebas automáticas |
 | 6 | App: ruta con varios pedidos | **hecha** (en producción) | bananas-reparto y konpify, último de `main` | `npm test` 125/125 (4 nuevas), `tsc`, lint limpios; build de Vercel OK; ruta real de 6 y 7 paradas a 390×844 y 1440×900 | arrastrar con el dedo (probado solo con los botones); la web de seguimiento con pedidos de prueba; salir desde el GPS real |
-| 7 | App: navegación y mico en moto | pendiente | | | todo |
+| 7 | App: navegación y mico en moto | **hecha con el mapa propio** (en producción); mapa de Google bloqueado | bananas-reparto, último de `main` | `npm test` 127/127 (2 nuevas), `tsc`, lint limpios; build de Vercel OK; navegación simulada por Sevilla a 390×844 | mapa de Google (bloqueo 3); voz, vibración, pantalla encendida y aviso de radar real: solo en móvil |
 | 8 | App: llegada, cobro y entrega | pendiente | | | todo |
 | 9 | Robustez | pendiente | | | todo |
 | 10 | Prueba completa, despliegue y entrega | pendiente | | | todo |
@@ -140,13 +140,34 @@ Sin comprobar o pendiente:
 - **Los botones «Entregado» y «No entregado» de la navegación todavía no avisan a Konpify:** son los de RutaVoz. Se conectan en la fase 8.
 - Feria 12 y Kansas City 20 no existen como portal en el Catastro: salen con el aviso de «portal más cercano».
 
-## Notas para la fase 7
+## Fase 7 · qué se hizo
 
-- Estado vivo en producción (tienda de pruebas): ruta `en_curso` con seis paradas «En camino» y el #1002 aceptado sin salir. Sirve para probar navegación y entrega.
-- La navegación se abre desde `Bandeja.tsx` (`vista === "navegar"`), dentro de `NavErrorBoundary`.
-- `NavigationView` marca las paradas como hechas en `useRoute` (local). `useRuta.cargar()` vuelve a montar las paradas desde Konpify cada vez que cambia la lista de entregas en curso.
-- El modo simulado de RutaVoz sigue en la navegación (icono del matraz): es la forma de probar sin GPS.
+- **Mico en moto** (`docs/icono/`, enlazado en `salidas/bananas/reparto/icono/`): tres variantes con APIMart (`gpt-image-2.5-ext` sunburst, 1K, 0,0085 $ cada una; 0,0255 $ en total), con el mico oficial de referencia y fondo azul para recortar. Elegida la **1** (`mico-moto-1.png`): sombrero más grande y silueta más ancha, la que mejor se lee a 48 px. `recortar.py` quita el fondo y exporta `public/marca/mico-moto-96.webp` y `-192.webp`. Es el icono por defecto de la posición (`DEFAULT_NAV_ICON` en `src/lib/nav/navIcons.ts`), gira con el rumbo y lleva sombra; en «Capas del mapa» se puede cambiar por la flecha o los vehículos de RutaVoz.
+- **Radares:** aviso por voz y vibración a **500 m** y otra vez a **200 m** (`radarWarning` en `src/lib/nav/speedData.ts`); antes era uno solo a 400 m. La tarjeta roja de radar sigue saliendo en pantalla.
+- **Límite de la vía:** el velocímetro se pone en rojo y el móvil vibra al pasar el límite en **más de 5 km/h** (antes 2, sin vibración).
+- **Modo «Coche o moto» fijo:** el selector se quitó en la fase 4.
+- **Pantalla encendida:** el Wake Lock de RutaVoz sigue en la navegación.
+- **Cobertura del mapa sin conexión:** comprobada con una dirección de cada municipio de reparto (Sevilla, Camas, San Juan de Aznalfarache, Tomares, Castilleja de la Cuesta y Montequinto): todas salen del índice del Catastro con su portal. Los datos de velocidad traen 103 radares, 43 de ellos en el área de reparto. No hizo falta regenerar nada.
+- **Mapa de Google: no se ha puesto.** Ver el bloqueo 3. La navegación usa el mapa propio de RutaVoz (MapLibre), que también gira con el rumbo y funciona sin conexión.
 
-## Siguiente paso (fase 7)
+Comprobado en el navegador (ruta simulada con el botón del matraz, desde San Pablo hacia Kansas City):
 
-Navegación y mico en moto: icono del repartidor (mico en moto, generado con APIMart con la clave `~/.config/apimart/key-bananas`), avisos de radar a 500 m y 200 m, y repaso de la pantalla de navegación con la marca. Releer la fase 7 de `PROMPT-REPARTO-FASES.md` antes de empezar.
+- El mico aparece sobre la ruta y gira con la marcha; maniobra grande arriba («300 m · Gira a la izquierda por Calle Éfeso», «En la rotonda, toma la 3.ª salida…»), velocímetro (40 km/h), tiempo, distancia y hora de llegada, y «Parada 1 de 7».
+
+Sin comprobar (necesitan un móvil o un trayecto con radar):
+
+- La voz, la vibración y la pantalla encendida: el navegador de pruebas no suena ni vibra.
+- Un aviso de radar y un límite en pantalla durante la simulación: el tramo simulado no pasaba por ningún radar ni por una vía con límite en los datos. La lógica tiene tests (`speedData.test.ts`).
+- El mapa de Google.
+
+**Incidente (resuelto):** al abrir la consola de Google Maps con tu sesión, Google creó automáticamente una clave «Maps Platform API Key» en el proyecto **fidelia** (el que estaba activo). No se activó ninguna API. Borré esa clave en el momento (se puede restaurar 30 días en «Restablecer credenciales borradas») y comprobé que el cliente OAuth y la cuenta de servicio de Fidelía siguen intactos y que la lista de APIs activas no cambió.
+
+## Notas para la fase 8
+
+- `NavigationView` marca «Entregado» y «No entregado» solo en `useRoute` (local). Hay que llevar esas dos acciones a Konpify (`llegar`, `cobrar`, `entregar`, `fallar`) y pedir el cobro antes de entregar si `payment.to_collect_cents > 0`.
+- En producción (tienda de pruebas) hay una ruta `en_curso` con siete paradas «En camino».
+- El modo simulado sirve para llegar a una parada sin GPS.
+
+## Siguiente paso (fase 8)
+
+Llegada, cobro y entrega: «He llegado», cobro en efectivo o datáfono con el cambio, «Desliza para entregar», «No entregado» con motivo, y resumen al terminar la ruta. Releer la fase 8 de `PROMPT-REPARTO-FASES.md` antes de empezar.
