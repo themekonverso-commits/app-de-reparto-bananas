@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const PIEZAS = Array.from({ length: 28 }, (_, i) => ({
   izquierda: (i * 37) % 100,
@@ -13,9 +13,18 @@ const PIEZAS = Array.from({ length: 28 }, (_, i) => ({
 
 /** «¡Pedido entregado!» a pantalla completa durante 1,5 s: mico celebrando y confeti verde y amarillo. */
 export default function Celebracion({ onFin }: { onFin(): void }) {
+  // La pantalla de navegación se repinta varias veces por segundo y `onFin` llega nuevo cada vez:
+  // el temporizador se pone una sola vez, al aparecer, y llama al `onFin` más reciente.
+  const fin = useRef(onFin);
   useEffect(() => {
-    const t = setTimeout(onFin, 1500);
+    fin.current = onFin;
+  });
+  useEffect(() => {
+    const t = setTimeout(() => fin.current(), 1500);
     return () => clearTimeout(t);
+  }, []);
+
+  return () => clearTimeout(t);
   }, [onFin]);
 
   return (
