@@ -43,7 +43,7 @@ export default function Inicio() {
           </div>
           <UserButton />
         </header>
-        <Bandeja zonaHoraria={store.timezone} />
+        <Bandeja zonaHoraria={store.timezone} salidaTienda={store.start ? { label: store.start.label ?? store.name, location: { lat: store.start.lat, lng: store.start.lng } } : null} />
       </main>
     );
   }

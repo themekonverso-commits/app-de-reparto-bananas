@@ -22,7 +22,7 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
   const extras = atributos(e.custom_attributes);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-center bg-crema">
+    <div className="fixed inset-0 z-[45] flex justify-center bg-crema">
       <div className="flex w-full max-w-md flex-col">
         <header className="flex items-center gap-2 bg-brand-dark px-2 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 text-crema">
           <button onClick={onCerrar} aria-label="Volver a los pedidos" className="flex h-12 w-12 items-center justify-center rounded-full">

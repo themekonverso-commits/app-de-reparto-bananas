@@ -1,7 +1,8 @@
 "use client";
 
-import { RefreshCw, WifiOff } from "lucide-react";
+import { RefreshCw, Route, WifiOff } from "lucide-react";
 import { SignOutButton } from "@clerk/nextjs";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { avisarPedidoNuevo, prepararSonido } from "@/lib/reparto/aviso";
@@ -9,19 +10,26 @@ import { ErrorReparto } from "@/lib/reparto/cliente";
 import { nuevasAsignadas, useEntregas } from "@/lib/reparto/entregas";
 import { zona } from "@/lib/reparto/formato";
 import { CERRADAS, EN_CURSO, type Entrega } from "@/lib/reparto/tipos";
+import type { StartPoint } from "@/lib/types";
+import { NavErrorBoundary } from "../ErrorPanel";
 import Ficha from "./Ficha";
 import PermisoAvisos from "./PermisoAvisos";
 import RechazarSheet from "./RechazarSheet";
+import Ruta from "./Ruta";
 import Tarjeta from "./Tarjeta";
+
+// El mapa y la navegación pesan: solo se cargan al abrirlos.
+const NavigationView = dynamic(() => import("../NavigationView"), { ssr: false });
 
 const CADA_MS = 10_000;
 
 /** Bandeja del repartidor: pedidos nuevos, en curso y hechos hoy. Con la app abierta consulta cada 10 s y suena. */
-export default function Bandeja({ zonaHoraria }: { zonaHoraria: string }) {
+export default function Bandeja({ zonaHoraria, salidaTienda }: { zonaHoraria: string; salidaTienda: StartPoint | null }) {
   const { entregas, cargadoEn, error, ocupadas, cargar, aceptar, rechazar } = useEntregas();
   const [abierta, setAbierta] = useState<string | null>(null);
   const [rechazando, setRechazando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [vista, setVista] = useState<"bandeja" | "ruta" | "navegar">("bandeja");
   const conocidas = useRef<Set<string> | null>(null);
 
   const consultar = useCallback(async () => {
@@ -124,6 +132,10 @@ export default function Bandeja({ zonaHoraria }: { zonaHoraria: string }) {
           <h2 id="t-curso" className="font-titulo text-lg font-extrabold text-brand-dark">
             En curso · {enCurso.length}
           </h2>
+          <button onClick={() => setVista("ruta")} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-lg font-semibold text-white">
+            <Route className="h-5 w-5" aria-hidden />
+            Ver mi ruta
+          </button>
           {enCurso.map(tarjeta)}
         </section>
       )}
@@ -154,6 +166,15 @@ export default function Bandeja({ zonaHoraria }: { zonaHoraria: string }) {
         <p role="alert" className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1rem)] z-[60] mx-auto max-w-md rounded-2xl bg-tinta px-4 py-3 text-center text-base text-white shadow-lg">
           {aviso}
         </p>
+      )}
+
+      {vista === "ruta" && <Ruta salidaTienda={salidaTienda} onCerrar={() => setVista("bandeja")} onAbrir={setAbierta} onNavegar={() => setVista("navegar")} />}
+      {vista === "navegar" && (
+        <div className="fixed inset-0 z-50 bg-white">
+          <NavErrorBoundary onExit={() => setVista("ruta")}>
+            <NavigationView onExit={() => setVista("ruta")} />
+          </NavErrorBoundary>
+        </div>
       )}
 
       {ficha && (

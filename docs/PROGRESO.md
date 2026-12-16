@@ -1,6 +1,6 @@
 # banana's Reparto · Progreso
 
-Última actualización: 2026-12-17 (fase 5 hecha; bandeja, aceptar, rechazar, ficha y avisos publicados).
+Última actualización: 2026-12-17 (fase 6 hecha; Mi ruta publicada).
 Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 
 | Fase | Contenido | Estado | Commits | Pruebas | Falta |
@@ -11,7 +11,7 @@ Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 | 3 | Konpify: panel y paso a producción | **hecha** (en producción) | konpify `7297037` y `e67389d`, en `main` y desplegados | `pnpm test` 229/229, `tsc`, lint y build limpios; panel visto a 1440 y 375 px; en producción: catálogo y portada de banana's 200, `GET /orders/{id}` de un pedido real OK, MCP con las 4 herramientas nuevas | la entrega de prueba aún no se ha leído por `GET /reparto/entregas` con un token real: falta la instancia de Clerk (fase 4) |
 | 4 | App: base desde RutaVoz, marca y acceso | **hecha** (en producción) | bananas-reparto `dcda8aa`…`0919343`, sin remoto; konpify `adb722c` | `npm test` 110/110, `tsc`, lint limpios; build de Vercel OK; navegador a 390×844 y 1440×900 en local y en producción | repositorio en GitHub (bloqueo 1); service worker sin comprobar (el navegador de la app no deja registrarlo); instancia de Clerk de producción (bloqueo 4) |
 | 5 | App: bandeja, avisos, aceptar y ficha | **hecha** (en producción) | bananas-reparto hasta el último de `main`; konpify `main` | `npm test` 121/121 (11 nuevas), `tsc`, lint limpios; build de Vercel OK; flujo real a 390×844 y 1440×900 contra `pruebas-reparto` | el aviso push en un móvil real (bloqueo 5); el sonido no se oye en pruebas automáticas |
-| 6 | App: ruta con varios pedidos | pendiente | | | todo |
+| 6 | App: ruta con varios pedidos | **hecha** (en producción) | bananas-reparto y konpify, último de `main` | `npm test` 125/125 (4 nuevas), `tsc`, lint limpios; build de Vercel OK; ruta real de 6 y 7 paradas a 390×844 y 1440×900 | arrastrar con el dedo (probado solo con los botones); la web de seguimiento con pedidos de prueba; salir desde el GPS real |
 | 7 | App: navegación y mico en moto | pendiente | | | todo |
 | 8 | App: llegada, cobro y entrega | pendiente | | | todo |
 | 9 | Robustez | pendiente | | | todo |
@@ -116,13 +116,37 @@ Sin comprobar:
 - **La página de seguimiento de la web con un pedido de `pruebas-reparto`:** la web de banana's solo enseña pedidos de la tienda banana's. Se comprobó el estado «Listo» en Konpify, que es de donde lo lee esa página.
 - El webhook se creó también con los temas de productos y colecciones (venían marcados); la app los ignora.
 
-## Notas para la fase 6
+## Fase 6 · qué se hizo
 
-- Las entregas aceptadas entran solas en la ruta abierta de Konpify (`GET /api/reparto/ruta`). Hay tres pedidos de prueba vivos: #1001 y #1003 aceptados, #1002 y #1004 por aceptar, todos en Calle Feria 12 (41003). Para una ruta con sentido hacen falta direcciones distintas: ampliar `tienda-pruebas.mts` con varias direcciones.
-- Los pedidos no traen coordenadas: hay que situar la dirección con el índice del Catastro (`src/lib/address`).
-- El estado vive en `useEntregas` (`src/lib/reparto/entregas.ts`); `useRoute` de RutaVoz sigue ahí para la navegación.
-- Entrar como repartidor de prueba: ver «Notas para la fase 5» en el historial de git o el README.
+- **Situar direcciones** (`src/lib/reparto/situar.ts`): los pedidos no traen coordenadas, así que la calle y el número se buscan en el índice del Catastro que la app ya lleva (sin conexión). Se quita piso, puerta y bloque de la búsqueda, el código postal desempata entre municipios y el resultado se guarda en el teléfono. Si el portal no existe se usa el más cercano y se avisa; si no se encuentra la calle, la parada va al final con un aviso.
+- **Estado de la ruta** (`src/lib/reparto/ruta.ts`): lee `GET /ruta`, convierte las entregas en paradas del motor de RutaVoz (`useRoute`, id de parada = id de entrega), calcula la matriz de tiempos con el motor de calles (línea recta si falla) y propone el orden con `optimizeStops`. Mientras el repartidor no cambie nada y no haya salido, se vuelve a proponer cada vez que entra un pedido. El orden se guarda con `PUT /ruta/orden`.
+- **Pantalla «Mi ruta»** (`src/components/reparto/Ruta.tsx`, botón «Ver mi ruta» en la bandeja): mapa con las paradas numeradas y el recorrido por las calles, cabecera con paradas, distancia y tiempo total, lista con hora estimada de llegada (3 min por puerta), cobro y avisos. Reordenar arrastrando (dnd-kit, también con teclado) o con los botones subir y bajar. «Volver al orden óptimo» aparece cuando el orden es manual.
+- **Punto de salida:** la posición actual (una lectura, 6 s de espera); sin GPS, el punto de salida de la tienda (Konpify › Configuración › Repartidores); sin ninguno, el centro de Sevilla. La pantalla dice cuál se usó.
+- **Iniciar:** «Desliza para iniciar ruta» → `POST /ruta/iniciar` → se abre la navegación de RutaVoz hacia la primera parada. Con la ruta ya en marcha y un pedido nuevo aceptado, el deslizador dice «Desliza para añadir a la ruta»; sin pendientes, hay un botón «Seguir la ruta».
+- `tienda-pruebas.mts --pedido` reparte ahora los pedidos entre seis direcciones reales de Sevilla.
 
-## Siguiente paso (fase 6)
+Comprobado con la tienda de pruebas (salida: San Pablo, sin GPS):
 
-Ruta con varios pedidos: situar las direcciones, optimizar el orden desde el punto de salida, reordenar a mano, guardar el orden en Konpify (`PUT /ruta/orden`) y «Desliza para iniciar ruta» (`POST /ruta/iniciar`). Releer la fase 6 de `PROMPT-REPARTO-FASES.md` antes de empezar.
+- Seis pedidos aceptados (Luis Montoto 100, Kansas City 20 y cuatro en Feria 12): orden propuesto Luis Montoto → Kansas City → Feria, 5,2 km y 27 min, dibujado por las calles en el mapa.
+- Bajar la primera parada: 6 km (peor, como debe ser), guardado en Konpify en ese orden y aparece «Volver al orden óptimo», que lo devuelve a 5,2 km y lo guarda.
+- Deslizar para iniciar: la ruta pasa a `en_curso` y **los seis pedidos a «En camino»** (`on_the_way`) en Konpify; se abre la navegación en «Parada 1 de 6 · Calle Luis Montoto 100».
+- Aceptar otro pedido con la ruta en marcha: entra como parada 7 y el deslizador pasa a «añadir a la ruta».
+
+Sin comprobar o pendiente:
+
+- **Arrastrar con el dedo:** solo probé los botones subir y bajar; el arrastre usa dnd-kit, igual que en RutaVoz.
+- **Salir desde el GPS:** el navegador de pruebas no da ubicación.
+- **La web de seguimiento** con pedidos de prueba (misma razón que en la fase 5). «En camino» comprobado en Konpify.
+- **Los botones «Entregado» y «No entregado» de la navegación todavía no avisan a Konpify:** son los de RutaVoz. Se conectan en la fase 8.
+- Feria 12 y Kansas City 20 no existen como portal en el Catastro: salen con el aviso de «portal más cercano».
+
+## Notas para la fase 7
+
+- Estado vivo en producción (tienda de pruebas): ruta `en_curso` con seis paradas «En camino» y el #1002 aceptado sin salir. Sirve para probar navegación y entrega.
+- La navegación se abre desde `Bandeja.tsx` (`vista === "navegar"`), dentro de `NavErrorBoundary`.
+- `NavigationView` marca las paradas como hechas en `useRoute` (local). `useRuta.cargar()` vuelve a montar las paradas desde Konpify cada vez que cambia la lista de entregas en curso.
+- El modo simulado de RutaVoz sigue en la navegación (icono del matraz): es la forma de probar sin GPS.
+
+## Siguiente paso (fase 7)
+
+Navegación y mico en moto: icono del repartidor (mico en moto, generado con APIMart con la clave `~/.config/apimart/key-bananas`), avisos de radar a 500 m y 200 m, y repaso de la pantalla de navegación con la marca. Releer la fase 7 de `PROMPT-REPARTO-FASES.md` antes de empezar.

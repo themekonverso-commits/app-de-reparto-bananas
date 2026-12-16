@@ -51,3 +51,9 @@ Formato: fecha · decisión · alternativa descartada · por qué.
 | 45 | 2026-12-17 | El secreto del webhook se copió del panel al portapapeles y de ahí a Vercel, sin leerlo en pantalla | Leerlo de la página | No dejar secretos en el historial de la conversación |
 | 46 | 2026-12-17 | La tienda de pruebas marca «Listo» al aceptar (valor por defecto) | Al recoger | Es lo que pide comprobar la fase 5 y lo que tendrá banana's salvo que lo cambies |
 | 47 | 2026-12-17 | Un teléfono español de 9 cifras recibe el 34; los que traen prefijo se respetan | Poner siempre 34 | La web admite clientes con móvil extranjero |
+| 48 | 2026-12-17 | Las direcciones se sitúan con el índice del Catastro que la app ya lleva | Geocodificar en Konpify o con un servicio externo | Funciona sin conexión, no cuesta nada y no manda direcciones de clientes a terceros |
+| 49 | 2026-12-17 | Las entregas se convierten en paradas del `useRoute` de RutaVoz | Escribir un motor de ruta propio para reparto | El mapa, el optimizador y la navegación de RutaVoz funcionan tal cual sobre ese estado |
+| 50 | 2026-12-17 | La ruta sale de la posición actual; sin GPS, del punto de salida de la tienda; sin ninguno, del centro de Sevilla | Obligar a dar permiso de ubicación | Lo pide la fase 6; la pantalla dice de dónde sale |
+| 51 | 2026-12-17 | El orden se vuelve a proponer solo mientras no lo cambies a mano y no hayas salido | Reoptimizar siempre | Un pedido nuevo no debe deshacer el orden que el repartidor eligió, ni cambiar el destino en marcha |
+| 52 | 2026-12-17 | Hora estimada con 3 minutos por puerta | 2 min (RutaVoz) | Hay que subir, entregar y a veces cobrar |
+| 53 | 2026-12-17 | Una dirección que no está en el mapa va al final con aviso, pero sigue en la ruta | Sacarla de la ruta | El pedido hay que entregarlo igual |
