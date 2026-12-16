@@ -11,14 +11,15 @@ export const GRAPH_ASSET: OfflineAsset = {
   url: "/maps/sevilla-graph.bin.gz",
   // Fecha de los datos de OpenStreetMap con los que se construyó.
   version: "20261203-v2",
-  cacheName: "rutavoz-graph",
+  cacheName: "reparto-graph",
   description: "el mapa de calles",
 };
 
 export const GRAPH_ASSETS: Record<TravelMode, OfflineAsset> = {
   car: GRAPH_ASSET,
-  bike: { url: "/maps/sevilla-bike.bin.gz", version: "20261211-v1", cacheName: "rutavoz-graph-bike", description: "el mapa de carriles bici" },
-  foot: { url: "/maps/sevilla-foot.bin.gz", version: "20261211-v1", cacheName: "rutavoz-graph-foot", description: "el mapa para ir a pie" },
+  // El reparto va siempre en moto o coche: los otros modos usan el mismo mapa de calles.
+  bike: GRAPH_ASSET,
+  foot: GRAPH_ASSET,
 };
 
 export const loadGraphBytes = (mode: TravelMode = "car") => loadOfflineAsset(GRAPH_ASSETS[mode]);

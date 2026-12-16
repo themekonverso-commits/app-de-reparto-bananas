@@ -8,7 +8,7 @@ export const MAP_VERSION = "20261203";
 export const MAP_URL = "/maps/sevilla.pmtiles";
 export const MAP_BOUNDS: [number, number, number, number] = [-6.6, 36.8, -4.6, 38.25]; // oeste, sur, este, norte
 
-const CACHE_NAME = "rutavoz-map";
+const CACHE_NAME = "reparto-map";
 const cacheKey = () => `${MAP_URL}?v=${MAP_VERSION}`;
 
 export async function getStoredMap(): Promise<File | null> {

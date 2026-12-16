@@ -15,7 +15,7 @@ export const SPEED_ASSET: OfflineAsset = {
   url: "/maps/sevilla-speed.json.gz",
   // Fecha de los datos de OpenStreetMap.
   version: "20261205",
-  cacheName: "rutavoz-speed",
+  cacheName: "reparto-speed",
   description: "los límites de velocidad y radares",
 };
 

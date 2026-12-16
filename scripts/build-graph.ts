@@ -1,5 +1,5 @@
 /**
- * Construye el grafo de calles de RutaVoz a partir de un extracto .osm.pbf de OpenStreetMap.
+ * Construye el grafo de calles de banana's Reparto a partir de un extracto .osm.pbf de OpenStreetMap.
  *
  *   node --max-old-space-size=6144 scripts/build-graph.ts <entrada.osm.pbf> <salida.bin.gz> [minLng,minLat,maxLng,maxLat] [car|bike|foot]
  *

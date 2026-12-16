@@ -75,7 +75,7 @@ export function encodeAddresses(d: AddressData): Uint8Array {
 
 export function decodeAddresses(bytes: Uint8Array): AddressData {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (bytes.byteLength < 16 || view.getUint32(0, true) !== ADDRESS_MAGIC) throw new Error("El archivo no es un índice de direcciones de RutaVoz");
+  if (bytes.byteLength < 16 || view.getUint32(0, true) !== ADDRESS_MAGIC) throw new Error("El archivo no es un índice de direcciones de banana's Reparto");
   const version = view.getUint32(4, true);
   if (version !== ADDRESS_VERSION) throw new Error(`Versión de índice no soportada: ${version}`);
   const jsonLen = view.getUint32(8, true);

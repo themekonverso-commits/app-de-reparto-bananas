@@ -2,19 +2,20 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "RutaVoz · Planificador de rutas",
-    short_name: "RutaVoz",
-    description: "Organiza tus paradas, optimiza el recorrido y navega por voz, parada a parada.",
+    name: "banana's Reparto",
+    short_name: "Reparto",
+    description: "La app de los repartidores de banana's: pedidos, ruta y navegación.",
     start_url: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#f4f6f5",
-    theme_color: "#0f766e",
+    background_color: "#023626",
+    theme_color: "#023626",
     lang: "es",
     icons: [
-      { src: "/icons/192", sizes: "192x192", type: "image/png" },
-      { src: "/icons/512", sizes: "512x512", type: "image/png" },
-      { src: "/icons/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

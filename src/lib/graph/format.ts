@@ -189,7 +189,7 @@ export function decodeGraph(bytes: Uint8Array): RoadGraph {
     return v;
   };
 
-  if (bytes.byteLength < HEADER_WORDS * 4 || i32() !== GRAPH_MAGIC) throw new Error("El archivo no es un grafo de RutaVoz");
+  if (bytes.byteLength < HEADER_WORDS * 4 || i32() !== GRAPH_MAGIC) throw new Error("El archivo no es un grafo de banana's Reparto");
   const version = i32();
   if (version !== GRAPH_VERSION) throw new Error(`Versión de grafo no soportada: ${version}`);
   const V = i32();

@@ -1,4 +1,4 @@
-// Service worker de RutaVoz: permite abrir la app sin conexión.
+// Service worker de banana's Reparto: permite abrir la app sin conexión.
 //
 // - Páginas: primero la red (con límite de espera); si no hay, la última copia guardada.
 // - Archivos con versión en el nombre (/_next/static, fuentes, iconos, worker del mapa):
@@ -6,7 +6,7 @@
 // - El archivo del mapa (.pmtiles) NO pasa por aquí: lo guarda la propia app al pulsar
 //   "Descargar mapa", y se lee con peticiones parciales que este caché no sabe servir.
 const VERSION = "v5";
-const SHELL_CACHE = `rutavoz-shell-${VERSION}`;
+const SHELL_CACHE = `reparto-shell-${VERSION}`;
 // Con conexión se espera a la red (una página vieja pediría archivos que ya no existen);
 // solo si no responde en este tiempo se usa la copia guardada.
 const NETWORK_TIMEOUT_MS = 12000;
@@ -19,7 +19,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("rutavoz-shell-") && k !== SHELL_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("reparto-shell-") && k !== SHELL_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -96,11 +96,11 @@ async function staleWhileRevalidate(req, event) {
 
 /** Sin red ni copia guardada: una pantalla clara con «Reintentar» (nunca una pantalla en blanco o negro). */
 function offlinePage() {
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f766e"><title>RutaVoz</title></head>
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#023626"><title>banana's Reparto</title></head>
 <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f6f5;color:#14201d;font:16px system-ui,sans-serif;text-align:center">
-<main style="padding:24px;max-width:340px"><h1 style="font-size:22px;margin:0 0 8px">No se pudo abrir RutaVoz</h1>
+<main style="padding:24px;max-width:340px"><h1 style="font-size:22px;margin:0 0 8px">No se pudo abrir banana's Reparto</h1>
 <p style="margin:0 0 20px;color:#4b5563">Comprueba que tienes conexión a internet y vuelve a intentarlo.</p>
-<button onclick="location.reload()" style="border:0;border-radius:12px;background:#0f766e;color:#fff;font:600 16px system-ui,sans-serif;padding:12px 28px">Reintentar</button></main></body></html>`;
+<button onclick="location.reload()" style="border:0;border-radius:12px;background:#0F6B4E;color:#fff;font:600 16px system-ui,sans-serif;padding:12px 28px">Reintentar</button></main></body></html>`;
   return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 

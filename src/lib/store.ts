@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { moveStop, type CachedMatrix } from "./route";
-import type { RouteData } from "./routes";
 import { MAX_STOPS, type EndMode, type StartPoint, type Stop } from "./types";
 
 export type NewStop = Pick<Stop, "label" | "location"> & Partial<Omit<Stop, "id" | "label" | "location">>;
@@ -26,8 +25,6 @@ type RouteState = {
   setEndMode(mode: EndMode): void;
   setStartTime(time: string): void;
   clearRoute(): void;
-  /** Abre otra ruta guardada (los tiempos se recalculan). */
-  loadRoute(data: RouteData): void;
 };
 
 const sameLocation = (a?: { lat: number; lng: number }, b?: { lat: number; lng: number }) =>
@@ -98,10 +95,9 @@ export const useRoute = create<RouteState>()(
       setEndMode: (endMode) => set({ endMode, optimized: false }),
       setStartTime: (startTime) => set({ startTime }),
       clearRoute: () => set({ stops: [], matrix: null, optimized: false }),
-      loadRoute: ({ start, stops, endMode, startTime, optimized }) => set({ start, stops, endMode, startTime, optimized, matrix: null }),
     }),
     {
-      name: "rutavoz-route",
+      name: "reparto-route",
       version: 1,
       storage: createJSONStorage(() => localStorage),
     },

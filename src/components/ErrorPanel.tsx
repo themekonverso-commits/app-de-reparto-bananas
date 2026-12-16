@@ -22,7 +22,7 @@ export function ErrorCard({ error, onRetry, onBack }: { error: unknown; onRetry:
       <p className="text-4xl" aria-hidden>
         <TriangleAlert className="h-8 w-8 text-amber-600" aria-hidden />
       </p>
-      <h2 className="text-xl font-bold">{chunk ? "Hay una versión nueva de RutaVoz" : "Algo ha fallado"}</h2>
+      <h2 className="text-xl font-bold">{chunk ? "Hay una versión nueva de banana's Reparto" : "Algo ha fallado"}</h2>
       <p className="max-w-sm text-sm text-neutral-600">
         {chunk ? "Recarga para usarla. Tu ruta está guardada." : "Tu ruta está guardada. Si vuelve a pasar, haz una captura de este mensaje:"}
       </p>

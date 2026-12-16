@@ -18,7 +18,7 @@ export const NAV_ICONS: { id: NavIcon; label: string }[] = [
 
 export const NAV_ICON_COLORS: { color: string; label: string }[] = [
   { color: "#1a73e8", label: "Azul" },
-  { color: "#0f766e", label: "Verde azulado" },
+  { color: "#0F6B4E", label: "Verde banana's" },
   { color: "#188038", label: "Verde" },
   { color: "#d93025", label: "Rojo" },
   { color: "#f29900", label: "Naranja" },
@@ -122,7 +122,7 @@ export function stopPinElement(label: string, opts: { selected?: boolean; done?:
   el.type = "button";
   el.setAttribute("aria-label", `Parada ${label}`);
   const size = opts.selected ? 38 : 30;
-  const bg = opts.selected ? "#14201d" : opts.done ? "#9aa0a6" : "#0f766e";
+  const bg = opts.selected ? "#0B2E22" : opts.done ? "#9aa0a6" : "#0F6B4E";
   // El botón es más grande que el círculo: así es fácil de tocar con el dedo.
   el.style.cssText = `display:flex;align-items:center;justify-content:center;width:${size + 14}px;height:${size + 14}px;padding:0;border:0;background:transparent;cursor:pointer`;
   const dot = document.createElement("span");

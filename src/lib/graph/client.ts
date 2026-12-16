@@ -12,7 +12,7 @@ const pending = new Map<number, Pending>();
 
 function getWorker(): Worker {
   if (worker) return worker;
-  worker = new Worker(new URL("./router.worker.ts", import.meta.url), { type: "module", name: "rutavoz-rutas" });
+  worker = new Worker(new URL("./router.worker.ts", import.meta.url), { type: "module", name: "reparto-rutas" });
   worker.onmessage = (event: MessageEvent<RouterResponse>) => {
     const msg = event.data;
     const p = pending.get(msg.id);

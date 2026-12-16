@@ -1,5 +1,5 @@
 /**
- * Construye el índice de direcciones de RutaVoz a partir del servicio INSPIRE de Direcciones del Catastro
+ * Construye el índice de direcciones de banana's Reparto a partir del servicio INSPIRE de Direcciones del Catastro
  * (un .zip por municipio: https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/41/ES.SDGC.ad.atom_41.xml).
  *
  *   node scripts/build-addresses.ts <carpeta-con-los-zip> <salida.bin.gz>

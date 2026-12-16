@@ -6,7 +6,7 @@ import maplibrePkg from "maplibre-gl/package.json";
 import { FileSource, PMTiles, Protocol } from "pmtiles";
 import { MAP_URL } from "./offlineMap";
 
-export const BRAND = "#0f766e";
+export const BRAND = "#0F6B4E";
 
 // El protocolo pmtiles:// y el worker se configuran una sola vez por página.
 let protocol: Protocol | null = null;

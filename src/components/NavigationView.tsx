@@ -1,6 +1,6 @@
 "use client";
 
-import { Bike, CarFront, Cctv, Check, ChevronLeft, ChevronRight, Layers, CornerUpLeft, Crosshair, Ellipsis, Flag, FlaskConical, Footprints, Hourglass, LogOut, MapPin, Navigation, NotebookPen, Package, SatelliteDish, SkipForward, TriangleAlert, Undo2, Volume2, VolumeX, X } from "lucide-react";
+import { Cctv, Check, ChevronLeft, ChevronRight, Layers, CornerUpLeft, Crosshair, Ellipsis, Flag, FlaskConical, Hourglass, LogOut, MapPin, Navigation, NotebookPen, Package, SatelliteDish, SkipForward, TriangleAlert, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { LngLatBounds, Map as MapLibreMap, Marker, type GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import dynamic from "next/dynamic";
@@ -25,13 +25,13 @@ import { getStoredMap } from "@/lib/offlineMap";
 import { formatDuration, formatTime, pendingStops } from "@/lib/route";
 import { useRoute } from "@/lib/store";
 import { stopDetails } from "@/lib/stopInfo";
-import { TRAVEL_MODES, type LatLng, type Stop, type TravelMode } from "@/lib/types";
+import { type LatLng, type Stop } from "@/lib/types";
 
 const GoogleNavMap = dynamic(() => import("./GoogleNavMap"), { ssr: false });
 
 /** En el modo simulado, segundos de ruta que avanza cada tic de 250 ms (×4 la velocidad real). */
 const SIM_STEP_S = 1;
-const MUTE_KEY = "rutavoz-muted";
+const MUTE_KEY = "reparto-muted";
 /** Las demás paradas pendientes a menos de esto de ti salen en el mapa mientras navegas. */
 const NEARBY_M = 500;
 
@@ -349,13 +349,6 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
     onExit();
   }
   /** Cambia cómo se va y recalcula la ruta desde donde estás. */
-  function changeMode(next: TravelMode) {
-    if (next === mode) return;
-    useMapPrefs.getState().set({ mode: next });
-    say(`Ruta ${TRAVEL_MODES.find((m) => m.id === next)?.spoken ?? ""}`, true);
-    session.retry();
-  }
-
   const arrived = nav.phase === "arrived";
   const gpsProblem = !simulate && !("geolocation" in navigator) ? "Este navegador no da la ubicación. Prueba el modo simulado." : gpsError;
   // La lista se calculó al llegar: se cruza con las paradas de ahora (las ya marcadas desaparecen).
@@ -389,7 +382,7 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
         <div className="pointer-events-auto mx-auto max-w-md">
           <Banner state={nav} finished={finished} gpsError={gpsProblem} target={target} />
           <div className="mt-2 flex items-start justify-between gap-2">
-            <ModePicker mode={mode} onChange={changeMode} />
+            <span />
             <div className="flex gap-2">
               <RoundButton label={muted ? "Activar voz" : "Silenciar voz"} onClick={() => setMutedState((m) => !m)}>
                 {muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}
@@ -888,32 +881,6 @@ function Speedometer({ speed, limit }: { speed: number | null; limit: number | n
         <span className="text-xl font-bold leading-none tabular-nums">{kmh ?? "–"}</span>
         <span className={`text-[10px] font-medium ${over ? "text-white/90" : "text-neutral-500"}`}>km/h</span>
       </div>
-    </div>
-  );
-}
-
-/** Cómo vas: en coche o moto, en bici o patín, o a pie. La ruta se recalcula al cambiar. */
-function ModePicker({ mode, onChange }: { mode: TravelMode; onChange: (mode: TravelMode) => void }) {
-  const icons = { car: CarFront, bike: Bike, foot: Footprints };
-  return (
-    <div role="radiogroup" aria-label="Cómo vas" className="flex rounded-full bg-white p-1 shadow-lg">
-      {TRAVEL_MODES.map((m) => {
-        const Icon = icons[m.id];
-        const on = m.id === mode;
-        return (
-          <button
-            key={m.id}
-            role="radio"
-            aria-checked={on}
-            aria-label={m.label}
-            title={m.label}
-            onClick={() => onChange(m.id)}
-            className={`flex h-9 w-11 items-center justify-center rounded-full ${on ? "bg-brand text-white" : "text-neutral-700"}`}
-          >
-            <Icon className="h-5 w-5" aria-hidden />
-          </button>
-        );
-      })}
     </div>
   );
 }

@@ -50,17 +50,10 @@ export default function MapPanel() {
     try {
       // El 92 % es el mapa (60 MB); el resto, el mapa de calles (2,4 MB) y las direcciones (2,6 MB).
       await downloadMap((p) => setProgress(p * 0.92));
-      const [{ prepareRoutes }, { loadAddressIndex, loadPlaceIndex }, { GRAPH_ASSETS }, { loadOfflineAsset }] = await Promise.all([
-        import("@/lib/graph/client"),
-        import("@/lib/address/load"),
-        import("@/lib/graph/load"),
-        import("@/lib/offlineAsset"),
-      ]);
+      const [{ prepareRoutes }, { loadAddressIndex }] = await Promise.all([import("@/lib/graph/client"), import("@/lib/address/load")]);
       await prepareRoutes();
-      // Los mapas para ir en bici y a pie solo se guardan: se preparan al elegir ese modo.
-      await Promise.all([loadOfflineAsset(GRAPH_ASSETS.bike), loadOfflineAsset(GRAPH_ASSETS.foot)]);
       setProgress(0.96);
-      await Promise.all([loadAddressIndex(), loadPlaceIndex()]);
+      await loadAddressIndex();
       await (await import("@/lib/nav/speedData")).loadSpeedData();
       setProgress(1);
       setFile(await getStoredMap());
@@ -113,7 +106,7 @@ export default function MapPanel() {
         )}
         {status === "online" && (
           <button onClick={download} className="w-full rounded-lg bg-white px-3 py-2 text-sm leading-snug font-medium text-brand-dark ring-1 ring-brand/30">
-            <Download className="mr-1 inline h-4 w-4 align-[-3px]" aria-hidden />Descargar mapa de Sevilla para usar sin conexión (72 MB)
+            <Download className="mr-1 inline h-4 w-4 align-[-3px]" aria-hidden />Descargar mapa de Sevilla para usar sin conexión (65 MB)
           </button>
         )}
         {status === "downloading" && (

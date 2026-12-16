@@ -1,8 +1,8 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 /**
- * Hay que iniciar sesión para usar RutaVoz. Quedan abiertos la pantalla de entrar/registrarse
- * y los archivos que no son de nadie (iconos, mapa, lector de etiquetas…), para que la app
+ * Hay que iniciar sesión para usar banana's Reparto. Quedan abiertos la pantalla de entrar/registrarse
+ * y los archivos que no son de nadie (iconos, mapa…), para que la app
  * instalada y el modo sin conexión sigan funcionando.
  */
 const isPublic = createRouteMatcher([
@@ -11,7 +11,7 @@ const isPublic = createRouteMatcher([
   "/icons(.*)",
   "/manifest.webmanifest",
   "/maps(.*)",
-  "/ocr(.*)",
+  "/marca(.*)",
   "/basemaps-assets(.*)",
   "/maplibre(.*)",
 ]);

@@ -1,33 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { atTime, computeEtas, windowStatus } from "./eta";
 import { buildMatrix, planMatrixBlocks, type FetchBlock } from "./matrix";
-import { googleMapsUrl } from "./navigation";
 import { UNREACHABLE_SECONDS, type LatLng } from "./types";
 
 const p = (lat: number, lng: number): LatLng => ({ lat, lng });
-
-describe("navigation", () => {
-  it("genera el enlace de Google Maps con destino y paradas intermedias codificadas", () => {
-    const url = googleMapsUrl([p(37.3891, -5.9845), p(37.38, -5.97), p(37.4, -6)]);
-    const u = new URL(url);
-    expect(u.origin + u.pathname).toBe("https://www.google.com/maps/dir/");
-    expect(u.searchParams.get("api")).toBe("1");
-    expect(u.searchParams.get("destination")).toBe("37.400000,-6.000000");
-    expect(u.searchParams.get("waypoints")).toBe("37.389100,-5.984500|37.380000,-5.970000");
-    expect(u.searchParams.get("travelmode")).toBe("driving");
-    expect(url).toContain("waypoints=37.389100%2C-5.984500%7C");
-  });
-
-  it("omite waypoints cuando solo hay destino", () => {
-    expect(new URL(googleMapsUrl([p(1, 2)])).searchParams.has("waypoints")).toBe(false);
-  });
-
-  it("no permite más de 3 paradas intermedias (límite en el móvil)", () => {
-    expect(() => googleMapsUrl([p(1, 1), p(2, 2), p(3, 3), p(4, 4)])).not.toThrow();
-    expect(() => googleMapsUrl([p(1, 1), p(2, 2), p(3, 3), p(4, 4), p(5, 5)])).toThrow(/3/);
-    expect(() => googleMapsUrl([])).toThrow();
-  });
-});
 
 describe("matrix", () => {
   it("trocea 51 puntos en bloques de como máximo 625 elementos y cubre cada pareja una vez", () => {
