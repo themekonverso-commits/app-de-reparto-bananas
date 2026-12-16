@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# banana's Reparto
 
-## Getting Started
+App web instalable (PWA) para los repartidores de banana's. Reciben los pedidos que banana's les asigna en Konpify, los ordenan en una ruta y navegan giro a giro por voz. Es una copia de RutaVoz con otra marca y conectada a Konpify.
 
-First, run the development server:
+- **Estado y siguiente paso:** `docs/PROGRESO.md`. Decisiones en `docs/DECISIONES.md`, lo que depende de Stiven en `docs/BLOQUEOS.md`.
+- **Producción:** https://bananas-reparto.vercel.app (Vercel, proyecto `bananas-reparto`).
+- **Local:** `npm run dev -- --port 3096` (entrada `bananas-reparto` de `.claude/launch.json` del espacio de trabajo).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Cómo se conecta con Konpify
+
+```
+móvil ──► /api/reparto/…  (servidor de esta app)  ──►  Konpify /api/v1/reparto/…
+          añade la clave «App de reparto»               comprueba la clave y el token de Clerk
+          y el token de sesión de Clerk                 del repartidor (X-Courier-Token)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- La clave de Konpify (`KONPIFY_CLAVE_REPARTO`) vive solo en el servidor. El navegador nunca la ve.
+- `src/app/api/reparto/[...ruta]/route.ts` solo reenvía las rutas de una lista cerrada.
+- Al entrar, la app llama a `POST /api/reparto/vincular`: Konpify une la cuenta de Clerk con el repartidor que tenga ese email (verificado). Si no hay ninguno: «Tu cuenta no está dada de alta en banana's».
+- Konpify valida el token con los datos de Clerk guardados en Configuración › Repartidores de la tienda (emisor, JWKS y orígenes permitidos). El token de sesión de Clerk lleva `email` y `email_verified` (`session.claims`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variables de entorno
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Para qué |
+| --- | --- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | App de Clerk `bananas-reparto` |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-in` y `/sign-up` |
+| `KONPIFY_API_URL` | `https://konpify.vercel.app` |
+| `KONPIFY_CLAVE_REPARTO` | Clave «App de reparto» de la tienda (secreta) |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAP_ID` | Opcionales. Sin ellas se usa el mapa propio |
 
-## Learn More
+Hoy la clave es la de la tienda de pruebas `pruebas-reparto`. Para pasar a la tienda real: crear una clave «App de reparto» en la tienda banana's, guardar en ella los datos de Clerk y cambiar la variable en Vercel.
 
-To learn more about Next.js, take a look at the following resources:
+## Pruebas
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test            # Vitest
+npx tsc --noEmit
+npx eslint src
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+No lances `npm run build` con el servidor de desarrollo encendido: comparten `.next`.
 
-## Deploy on Vercel
+Usuarios de prueba (instancia de desarrollo de Clerk): `reparto1+clerk_test@example.com` y `reparto2+clerk_test@example.com`, dados de alta como repartidores en `pruebas-reparto`. El código de verificación de los emails `+clerk_test` es siempre 424242.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Qué viene de RutaVoz y qué se quitó
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Se conservan el motor de rutas, el mapa sin conexión, las direcciones del Catastro, los radares, la voz y la simulación de ruta. Se quitaron el lector de etiquetas (OCR), las rutas guardadas, la edición manual de paradas, el buscador de negocios y los modos bici y a pie. Los mapas se generan igual que en RutaVoz (`scripts/build-*.ts`).

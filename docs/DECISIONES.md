@@ -1,0 +1,35 @@
+# banana's Reparto · Decisiones tomadas sin preguntar
+
+Formato: fecha · decisión · alternativa descartada · por qué.
+
+| # | Fecha | Decisión | Alternativa | Por qué |
+|---|---|---|---|---|
+| 1 | 2026-12-16 | La API de reparto va en `src/app/api/v1/reparto` (carpeta nueva) | Meterla en `/api/storefront/v1/reparto` | El plan pide `/api/v1/reparto`; no es API de tienda y el proxy de Konpify ya deja fuera todo `api/` |
+| 2 | 2026-12-16 | Pruebas de base de datos en TypeScript con PGlite (`tests/db/reparto.test.mts`) | Archivos SQL con `BEGIN … ROLLBACK` | Konpify no tiene pruebas SQL; así entran en `pnpm test` |
+| 3 | 2026-12-16 | Ajustes de reparto en una tabla 1:1 `store_delivery_settings` | Columnas nuevas en `stores` | `stores` concede permisos columna a columna; una tabla aparte no toca nada de lo que hay |
+| 4 | 2026-12-16 | El método de cobro (efectivo o datáfono) se guarda en `deliveries` y en el suceso; el cobro en sí usa la pasarela `manual` existente | Ampliar el check de `order_transactions.gateway` | Cambiar un check es quitar y volver a poner una restricción en una tabla que cobra pedidos reales; el plan solo permite altas |
+| 5 | 2026-12-16 | Función nueva `privado.fijar_estado_entrega` para cambiar el paso desde la API; `public.cambiar_estado_entrega` no se modifica | Reescribir la función pública | La pública exige sesión del panel y la usa producción |
+| 6 | 2026-12-16 | «Es a domicilio» se decide en SQL con `privado.pedido_es_domicilio` (tiene dirección y la tarifa no contiene «recog») | Columna nueva en `orders` | Misma regla que ya usa el panel, sin tocar la creación de pedidos |
+| 7 | 2026-12-16 | Clave de la app: tipo de alta `server_reparto`, que crea una `kp_srv_` solo con el alcance `reparto` | Añadir `reparto` a todas las claves de servidor nuevas | La clave de la web de banana's no debe poder tocar entregas, ni la de la app crear pedidos |
+| 8 | 2026-12-16 | Los sucesos del repartidor van con autor `api` y su id en `data.courier_id`; el sujeto sigue siendo `order` | Añadir `courier` y `delivery` a los checks de `events` | No altera restricciones existentes |
+| 9 | 2026-12-16 | La app sitúa cada dirección con el índice del Catastro de RutaVoz; del buscador se conserva solo lo necesario para eso | Guardar coordenadas desde la web de banana's | La web no se toca en esta versión y el Catastro cubre toda la zona |
+| 10 | 2026-12-16 | Se trabaja sin pedir confirmación entre bloques, como pide el encargo, aunque el `CLAUDE.md` de Konpify pida lo contrario | Parar en cada bloque | El encargo es la instrucción más reciente del usuario; producción solo se toca en la fase 3 con respaldo |
+| 11 | 2026-12-16 | Fredoka y Baloo 2 servidas por la propia app (`next/font`) | Cargarlas de Google Fonts | Funciona sin conexión y no llama a terceros desde el móvil |
+| 12 | 2026-12-16 | Los modos bici y a pie y sus dos mapas (6,6 MB) se quitan de la app; el modo queda fijo en coche o moto | Dejarlos ocultos | El plan pide modo fijo y así la descarga del mapa pesa menos |
+| 13 | 2026-12-16 | Las funciones del repartidor son `privado.reparto_*` y reciben tienda, repartidor y entrega; las del panel son `public.*` | Una sola familia de funciones con un parámetro «actor» | Es la separación que ya usa Konpify entre panel (sesión) y API (clave de servidor) |
+| 14 | 2026-12-16 | El reparto solo hace avanzar el paso de Entrega del pedido, nunca lo hace retroceder | Fijar siempre el paso que toque | Si la tienda ya puso «En camino» a mano, aceptar no debe devolverlo a «Listo» |
+| 15 | 2026-12-16 | Una entrega aceptada con la ruta ya en curso entra en esa misma ruta; «iniciar ruta» se puede repetir para sacar las nuevas | Abrir una segunda ruta | El plan pide poder añadir pedidos después; un repartidor tiene una sola ruta abierta |
+| 16 | 2026-12-16 | Rechazar se permite con la entrega asignada o aceptada (antes de salir); después solo vale «No entregado» | Permitir rechazar en cualquier momento | Con el pedido ya en la calle, lo que procede es una incidencia |
+| 17 | 2026-12-16 | El cobro tiene que ser por el total del pedido; no hay cobro parcial ni propina | Aceptar cualquier importe | `registrar_cobro` de Konpify solo sabe pagar el total |
+| 18 | 2026-12-16 | Columna `picked_up_at` y función `reparto_recoger` («Lo tengo en mano») | Marcar «Listo» al iniciar la ruta | Es lo que pide el plan para el ajuste «Marcar Listo al recoger» |
+| 19 | 2026-12-16 | Cancelar un pedido cancela su entrega viva (trigger nuevo sobre `orders`) | Dejar la entrega asignada | El repartidor no debe ver ni aceptar un pedido cancelado |
+| 20 | 2026-12-16 | No se hace push de Konpify hasta la fase 3 | Push tras cada fase | El push despliega producción; primero respaldo en Neon y migración |
+| 21 | 2026-12-16 | El token de Clerk se verifica con `node:crypto` (RS256), sin añadir la librería `jose` | Añadir `jose` | Konpify no la tiene como dependencia directa y la verificación son 60 líneas con pruebas |
+| 22 | 2026-12-16 | El email para vincular sale de los claims `email` y `email_verified` del token; la plantilla de sesión de Clerk de la app tendrá que incluirlos (fase 4) | Que el servidor de la app mande el email en el cuerpo | Konpify no debe fiarse de lo que diga la app, solo de lo que firma Clerk |
+| 23 | 2026-12-16 | Lo que ve el repartidor de cada entrega se decide en una función SQL (`privado.reparto_entrega_json`) | Filtrar los campos en TypeScript | Una sola regla de privacidad, con prueba en la base de datos |
+| 24 | 2026-12-16 | Una sola ruta dinámica `entregas/[id]/[accion]` para las 7 acciones | Una carpeta por acción | Mismas comprobaciones en todas y menos código repetido |
+| 25 | 2026-12-16 | `KONPIFY_REPARTO_JWKS_PRUEBA` permite probar en local sin una instancia de Clerk; se ignora en producción | Montar ya una instancia de Clerk | La instancia real llega en la fase 4; así la API se prueba hoy de punta a punta |
+| 26 | 2026-12-16 | `/vincular` no exige `Idempotency-Key` | Exigirla | Repetirlo no cambia nada y aún no hay repartidor al que atar la clave |
+| 27 | 2026-12-16 | Sin poder crear la rama de respaldo en Neon, no se migra producción | Hacer una copia con `pg_dump` y migrar | La regla del encargo pide rama en Neon; un volcado bajaría datos de clientes reales a este Mac sin que lo hayas pedido |
+| 28 | 2026-12-16 | El filtro de la lista por repartidor mira la última entrega de cada pedido; «Sin repartidor» son los pedidos a domicilio por repartir sin entrega viva | Filtro por cualquier entrega histórica | Es lo que sirve para repartir: qué lleva cada uno y qué queda libre |
+| 29 | 2026-12-16 | Un repartidor nunca se borra: solo se desactiva | Botón de eliminar | Sus entregas quedan en el historial de los pedidos |

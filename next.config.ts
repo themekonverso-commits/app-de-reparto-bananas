@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Solo en desarrollo: permite abrir la app también en 127.0.0.1 (otra sesión de pruebas a la vez).
+  allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     return [
       {

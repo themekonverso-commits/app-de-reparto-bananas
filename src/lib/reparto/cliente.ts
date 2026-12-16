@@ -49,5 +49,13 @@ export async function reparto<T>(metodo: "GET" | "POST" | "PUT", ruta: string, o
   return datos as T;
 }
 
-/** Primera llamada al abrir la app: une la cuenta con el repartidor dado de alta en banana's. */
-export const vincular = () => reparto<Yo>("POST", "vincular");
+let vinculando: Promise<Yo> | null = null;
+
+/**
+ * Primera llamada al abrir la app: une la cuenta con el repartidor dado de alta en banana's.
+ * Si se pide dos veces a la vez (dos efectos, dos pestañas), sale una sola petición.
+ */
+export function vincular(): Promise<Yo> {
+  vinculando ??= reparto<Yo>("POST", "vincular").finally(() => (vinculando = null));
+  return vinculando;
+}
