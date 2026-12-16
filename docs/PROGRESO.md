@@ -14,7 +14,7 @@ Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 | 6 | App: ruta con varios pedidos | **hecha** (en producción) | bananas-reparto y konpify, último de `main` | `npm test` 125/125 (4 nuevas), `tsc`, lint limpios; build de Vercel OK; ruta real de 6 y 7 paradas a 390×844 y 1440×900 | arrastrar con el dedo (probado solo con los botones); la web de seguimiento con pedidos de prueba; salir desde el GPS real |
 | 7 | App: navegación y mico en moto | **hecha con el mapa propio** (en producción); mapa de Google bloqueado | bananas-reparto, último de `main` | `npm test` 127/127 (2 nuevas), `tsc`, lint limpios; build de Vercel OK; navegación simulada por Sevilla a 390×844 | mapa de Google (bloqueo 3); voz, vibración, pantalla encendida y aviso de radar real: solo en móvil |
 | 8 | App: llegada, cobro y entrega | **hecha** (en producción) | bananas-reparto `046aa60`; konpify `cb59613` | `npm test` 129/129 (2 nuevas), `tsc`, lint limpios; build de Vercel OK; recorridos de efectivo, datáfono, ya pagado y no entregado contra `pruebas-reparto` a 390×844; bandeja a 1440×900 | aviso de llegada con GPS real y prueba en móvil (bloqueo 5); la web de seguimiento con pedidos de prueba |
-| 9 | Robustez | pendiente | | | todo |
+| 9 | App: robustez | **hecha** (en producción) | bananas-reparto `6746c51` | `npm test` 151/151 (22 nuevas: cola, copia, deslizador, cliente), `tsc`, lint limpios; build de Vercel OK; red cortada en local (panel de la app) y en producción (Chromium con service worker) | en un móvil real (bloqueo 5); no hay e2e con Playwright en el repo: el recorrido se hizo a mano con el Playwright del sistema |
 | 10 | Prueba completa, despliegue y entrega | pendiente | | | todo |
 
 ## Fase 0 · qué se hizo
@@ -191,6 +191,32 @@ Tests 129/129, `tsc` y `eslint` limpios. Sin desbordes a 390 y 1440 px. Publicad
 
 **Estado de la tienda de pruebas:** pedidos #1001–#1009 cerrados (8 entregados, #1001 fallido). Para probar otra vez: `tienda-pruebas.mts --pedido [--pagado | --efectivo]`.
 
-## Siguiente paso (fase 9)
+## Fase 9 · qué se hizo
 
-Releer la fase 9 del prompt (`awk '/### Fase 9/,/### Fase 10/' docs/PROMPT-REPARTO-FASES.md`). Robustez: cola sin conexión para llegar, cobrar, entregar y fallar (hoy, sin red, la acción da error y hay que repetirla a mano; las claves de idempotencia ya están), reintentos y estados de error.
+**Hecho el 2026-12-17.**
+
+1. **Cola sin conexión** (`src/lib/reparto/cola.ts`): aceptar, rechazar, llegar, cobrar, entregar y no entregado se guardan en IndexedDB (`reparto-cola`) con su `Idempotency-Key` antes de enviarse. Sin señal quedan «Pendiente de enviar», se ven ya hechas (`prever.ts`) y salen solas, en orden, al volver la señal, al volver a la app, en cada sondeo de 10 s y con reintentos de 2 s, 4 s, 8 s… hasta 60 s. Una petición colgada cuenta como sin conexión a los 15 s. **Un pedido solo puede tener un paso sin confirmar:** el siguiente queda bloqueado con el aviso. Si Konpify rechaza un paso al salir de la cola, se avisa en rojo («… no se pudo enviar: Este pedido ya no es tuyo.») y se recarga la lista.
+2. **Abrir sin conexión:** el service worker (v7) sirve la app; la cuenta, la lista y la ruta salen de la última copia en el teléfono (`copia.ts`), con el aviso «Ves la última lista guardada». Iniciar ruta y cambiar el orden necesitan señal (dan «Sin conexión. Inténtalo cuando vuelva la señal.»). El mapa sin conexión es el de RutaVoz («Descargar mapa de Sevilla», 65 MB).
+3. **Caducidad:** al entregar o marcar no entregado, el pedido pierde nombre, teléfono, dirección, nota y artículos en pantalla, en la copia, en la caché de direcciones y en el motor de rutas. La copia de más de 2 horas no devuelve datos de ningún cliente, y las direcciones situadas caducan a las 2 horas. En la pantalla de entrar se borran todas las copias.
+4. **Errores** en español (`MENSAJES` y `mensajeDe` en `cliente.ts`): sin conexión, pedido que ya no es tuyo, pedido que ha cambiado, cobro pendiente, sesión caducada, banana's no responde.
+5. **Accesibilidad:** todos los botones de bandeja, ficha, ruta, hojas y navegación miden 48 px o más (quedan por debajo solo los enlaces de atribución del mapa); contraste AA en todos los pares de texto medidos (el menor, 4,74:1); con la letra al 135 % no hay desbordes.
+6. **Tests:** `cola.test.ts` (8), `copia.test.ts` (6), `deslizar.test.ts` (4, la lógica del deslizador se sacó a `deslizar.ts`), `cliente.test.ts` (4). El repo no tiene Playwright: no se añadió e2e.
+
+**Comprobado («Hecho cuando»):**
+
+| Prueba | Resultado |
+| --- | --- |
+| Local, red cortada: aceptar #1012 y entregar #1010 | Los dos en IndexedDB, Konpify sin cambios (`asignada` y `en_destino`) |
+| Vuelve la red | Un solo POST por acción, misma clave, en orden; Konpify: #1012 `aceptada`, #1010 `entregada`; cola vacía; el sondeo siguiente no reenvía nada |
+| Misma clave enviada dos veces (#1011 llegar) | 200 y 200, un solo cambio |
+| Producción, Chromium con service worker, sin red | La app abre, enseña la última lista y la ruta guardadas |
+| Producción, sin red: aceptar #1013, cerrar y abrir la app | Sigue «Pendiente de enviar»; al volver la red, `aceptada` en Konpify |
+| Producción, sin red: cobrar #1011 en efectivo | «Pendiente de enviar: cobro», sin deslizador de entregar ni más botones; al volver, pagado en efectivo |
+
+**Sin comprobar:** en un iPhone o Android real (instalada como app), con cobertura mala de verdad y con el mapa descargado.
+
+**Estado de la tienda de pruebas:** #1011 en la puerta y cobrado, #1012 y #1013 aceptados; el resto cerrados.
+
+## Siguiente paso (fase 10)
+
+Releer la fase 10 del prompt (`awk '/### Fase 10/,0' docs/PROMPT-REPARTO-FASES.md`): prueba completa de principio a fin, documentación, guías, `CLAUDE.md` del workspace, `INFORME-FINAL.md` y responder `TODO TERMINADO`.
