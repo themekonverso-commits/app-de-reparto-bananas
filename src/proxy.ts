@@ -12,6 +12,8 @@ const isPublic = createRouteMatcher([
   "/manifest.webmanifest",
   "/maps(.*)",
   "/marca(.*)",
+  // La API comprueba la sesión ella misma y responde 401 en JSON (auth.protect() daría un 404 sin cuerpo).
+  "/api/reparto(.*)",
   "/basemaps-assets(.*)",
   "/maplibre(.*)",
 ]);
