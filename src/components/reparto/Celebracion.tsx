@@ -24,9 +24,6 @@ export default function Celebracion({ onFin }: { onFin(): void }) {
     return () => clearTimeout(t);
   }, []);
 
-  return () => clearTimeout(t);
-  }, [onFin]);
-
   return (
     <div role="status" aria-live="assertive" className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden bg-brand-dark text-center">
       <div aria-hidden className="confeti pointer-events-none absolute inset-0">
