@@ -1,0 +1,17 @@
+{
+  "model": "gpt-image-2.5-ext",
+  "prompt": "Top-down bird's-eye view icon, seen exactly from directly above (90 degree overhead camera, orthographic, no perspective), of the SAME monkey mascot from the reference image: a slim caramel-brown cartoon monkey wearing a black and cream Colombian \"sombrero vueltiao\" hat, riding a small yellow delivery scooter. The scooter points straight UP toward the top of the image (front wheel and headlight at the top, rear at the bottom), perfectly vertical and symmetric. From above we see: the round woven hat with its black and cream concentric pattern in the center, the monkey's brown arms reaching forward to the handlebars, the handlebars as a horizontal bar near the top, the yellow scooter body, a small dark green delivery box behind the rider at the bottom, and the monkey's curled tail peeking out to one side. Same 3D animated cartoon style and colours as the reference mascot, bold clean shapes, thick readable silhouette that stays clear when shrunk to 48 pixels, soft even lighting, NO cast shadow on the ground. The subject is centered and fills about 80% of the frame height. Background: perfectly flat solid pure blue #0040FF, nothing else. No text, no letters, no logo, no road, no border.\n",
+  "size": "1:1",
+  "resolution": "1K",
+  "n": 1,
+  "version": "sunburst",
+  "refs": [
+    "/Users/jhoinerbedoya/Documents/Documentos - MacBook Air de Jhoiner/Konverso/espacio-de-trabajo-claude/salidas/bananas/mascota/mico-oficial.png"
+  ],
+  "task_id": "task_01MA0H8AXJSWCQZ8GY2QPMTDEB",
+  "files": [
+    "mico-moto-2.png"
+  ],
+  "cost": 0.0085,
+  "fecha": "2026-12-16 23:59"
+}

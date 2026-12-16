@@ -183,3 +183,13 @@ export function loadSpeedData(): Promise<SpeedData | null> {
     });
   return loading;
 }
+
+/**
+ * Avisos de radar: uno lejos (a 500 m o menos) y otro ya encima (a 200 m o menos). Devuelve qué aviso
+ * toca dar a esa distancia, o null si aún queda lejos.
+ */
+export function radarWarning(distance: number): 500 | 200 | null {
+  if (distance <= 200) return 200;
+  if (distance <= 500) return 500;
+  return null;
+}

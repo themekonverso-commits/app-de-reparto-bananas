@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annotateRoute, decodeSpeedFile, limitAt, nextRadar, type SpeedFile } from "./speedData";
+import { annotateRoute, decodeSpeedFile, limitAt, nextRadar, radarWarning, type SpeedFile } from "./speedData";
 
 // Calle recta hacia el este en Sevilla (37.4, -6.0), unos 880 m, de 50 km/h, y luego otra de 30.
 const lat = 37.4;
@@ -46,5 +46,16 @@ describe("speedData", () => {
     expect(nextRadar(speed, 500)?.along).toBeCloseTo(619, 0);
     expect(nextRadar(speed, 700)).toBeNull();
     expect(nextRadar(speed, 0, 200)).toBeNull();
+  });
+});
+
+describe("avisos de radar", () => {
+  it("avisa a 500 m y otra vez a 200 m", () => {
+    expect(radarWarning(800)).toBeNull();
+    expect(radarWarning(501)).toBeNull();
+    expect(radarWarning(500)).toBe(500);
+    expect(radarWarning(201)).toBe(500);
+    expect(radarWarning(200)).toBe(200);
+    expect(radarWarning(10)).toBe(200);
   });
 });

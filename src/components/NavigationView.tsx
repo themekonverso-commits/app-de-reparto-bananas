@@ -19,7 +19,7 @@ import { simulatedFix, timeAtDistance } from "@/lib/nav/simulate";
 import { formatDistance, stepText, type NavRoute, type NavStep } from "@/lib/nav/steps";
 import { say, setMuted, stopSpeaking } from "@/lib/nav/voice";
 import { maneuverArrow, NAV_COLORS, splitRoute } from "@/lib/nav/routeArt";
-import { annotateRoute, limitAt, loadSpeedData, nextRadar, type RouteRadar, type RouteSpeed } from "@/lib/nav/speedData";
+import { annotateRoute, limitAt, loadSpeedData, nextRadar, radarWarning, type RouteRadar, type RouteSpeed } from "@/lib/nav/speedData";
 import { navIconSvg, radarElement, stopPinElement } from "@/lib/nav/navIcons";
 import { getStoredMap } from "@/lib/offlineMap";
 import { formatDuration, formatTime, pendingStops } from "@/lib/route";
@@ -146,9 +146,18 @@ export default function NavigationView({ onExit }: { onExit: () => void }) {
   const radarDistance = radar?.distance ?? null;
   const radarMax = radar?.max ?? null;
   useEffect(() => {
-    if (!radarKey || radarDistance === null || radarDistance > 400 || announced.current.has(radarKey)) return;
-    announced.current.add(radarKey);
-    say(`Radar de velocidad a ${Math.max(50, Math.round(radarDistance / 50) * 50)} metros${radarMax ? `. Limitado a ${radarMax}` : ""}`);
+    if (!radarKey || radarDistance === null) return;
+    // Dos avisos por radar: uno lejos (500 m) y otro ya encima (200 m).
+    const tramo = radarWarning(radarDistance);
+    if (!tramo || announced.current.has(`${radarKey}:${tramo}`)) return;
+    announced.current.add(`${radarKey}:${tramo}`);
+    if (tramo === 200) announced.current.add(`${radarKey}:500`); // si se entra ya cerca, no se repite el lejano
+    say(tramo === 200 ? `Radar a ${Math.max(50, Math.round(radarDistance / 50) * 50)} metros${radarMax ? `, limitado a ${radarMax}` : ""}` : `Radar de velocidad a ${Math.round(radarDistance / 50) * 50} metros${radarMax ? `. Limitado a ${radarMax}` : ""}`);
+    try {
+      navigator.vibrate?.(tramo === 200 ? [120, 60, 120] : 120);
+    } catch {
+      // sin vibración
+    }
   }, [radarKey, radarDistance, radarMax]);
 
   const targetRef = useRef(target);
@@ -869,7 +878,16 @@ function RadarAlert({ distance, max }: { distance: number; max: number | null })
 /** Velocidad actual (km/h) y, si se conoce, la señal del límite; en rojo si se pasa. */
 function Speedometer({ speed, limit }: { speed: number | null; limit: number | null }) {
   const kmh = speed !== null && speed >= 0 ? Math.round(speed * 3.6) : null;
-  const over = kmh !== null && limit !== null && kmh > limit + 2;
+  // Margen de 5 km/h: el GPS baila y nadie quiere un aviso por ir a 51.
+  const over = kmh !== null && limit !== null && kmh > limit + 5;
+  useEffect(() => {
+    if (!over) return;
+    try {
+      navigator.vibrate?.([200, 80, 200]);
+    } catch {
+      // sin vibración
+    }
+  }, [over]);
   return (
     <div className="flex flex-col items-center overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-black/10" aria-live="off">
       {limit !== null && (

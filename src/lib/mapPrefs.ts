@@ -41,7 +41,7 @@ export const useMapPrefs = create<Prefs>()(
       mode: "car",
       set: (p) => set(p),
     }),
-    { name: "reparto-map", version: 1, storage: createJSONStorage(() => localStorage) },
+    { name: "reparto-map", version: 2, storage: createJSONStorage(() => localStorage) },
   ),
 );
 

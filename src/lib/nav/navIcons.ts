@@ -4,11 +4,12 @@
  * arriba (el rumbo) y su centro es el centro del dibujo. También la señal de radar del mapa.
  */
 
-export type NavIcon = "arrow" | "truck" | "van" | "car" | "moto";
+export type NavIcon = "mico" | "arrow" | "truck" | "van" | "car" | "moto";
 export type NavIconSize = "s" | "m" | "l";
 export type NavIconStyle = { icon: NavIcon; color: string; size: NavIconSize };
 
 export const NAV_ICONS: { id: NavIcon; label: string }[] = [
+  { id: "mico", label: "Mico en moto" },
   { id: "arrow", label: "Flecha" },
   { id: "truck", label: "Camión" },
   { id: "van", label: "Furgoneta" },
@@ -32,7 +33,10 @@ export const NAV_ICON_SIZES: { id: NavIconSize; label: string }[] = [
   { id: "l", label: "Grande" },
 ];
 
-export const DEFAULT_NAV_ICON: NavIconStyle = { icon: "arrow", color: "#1a73e8", size: "m" };
+export const DEFAULT_NAV_ICON: NavIconStyle = { icon: "mico", color: "#0F6B4E", size: "m" };
+
+/** El mico de banana's en su moto, visto desde arriba (docs/icono/). Alto en px a tamaño mediano y proporción ancho/alto. */
+const MICO = { alto: 60, proporcion: 107 / 192 };
 
 const SCALE: Record<NavIconSize, number> = { s: 0.8, m: 1, l: 1.25 };
 const LINE = "#1f2937";
@@ -40,7 +44,7 @@ const GLASS = "#cdeffa";
 const LIGHT = "#fde68a";
 
 /** [ancho en px a tamaño mediano, ancho del viewBox, alto del viewBox, contenido] */
-const SHAPES: Record<NavIcon, (c: string) => [number, number, number, string]> = {
+const SHAPES: Record<Exclude<NavIcon, "mico">, (c: string) => [number, number, number, string]> = {
   // Flecha de navegación de Google Maps: punta azul con borde blanco.
   arrow: (c) => [32, 32, 32, `<path d="M16 2.5 27.5 28.5 16 22.6 4.5 28.5Z" fill="${c}" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>`],
   truck: (c) => [
@@ -97,6 +101,12 @@ const SHAPES: Record<NavIcon, (c: string) => [number, number, number, string]> =
 
 /** SVG del icono, listo para meter en un elemento del mapa. */
 export function navIconSvg(style: NavIconStyle, label = "Tu posición"): string {
+  if (style.icon === "mico") {
+    const alto = Math.round(MICO.alto * (SCALE[style.size] ?? 1));
+    const ancho = Math.round(alto * MICO.proporcion);
+    // La sombra va en el propio dibujo para que gire con él.
+    return `<img src="/marca/mico-moto-96.webp" srcset="/marca/mico-moto-96.webp 1x, /marca/mico-moto-192.webp 2x" width="${ancho}" height="${alto}" alt="${label}" draggable="false" style="display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))">`;
+  }
   const shape = SHAPES[style.icon] ?? SHAPES.arrow;
   const [w, vw, vh, body] = shape(style.color);
   const width = Math.round(w * (SCALE[style.size] ?? 1));
