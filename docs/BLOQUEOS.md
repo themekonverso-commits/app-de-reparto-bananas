@@ -18,11 +18,19 @@ Opción B: crea tú el repositorio privado `bananas-reparto` en https://github.c
 
 **Mientras tanto:** la app vive en un repositorio local sin remoto; los commits se hacen igual.
 
-## 2. Datos de los repartidores
+## 2. Encender el reparto en la tienda real de banana's (lo más importante)
 
-- [ ] Nombre, teléfono y email de cada repartidor.
+Hoy la app está conectada a la tienda de pruebas `pruebas-reparto`. No he tocado la tienda real: no tiene repartidores ni ajustes de reparto. Para empezar a repartir de verdad:
 
-**Mientras tanto:** repartidores de prueba en la tienda `pruebas-reparto`.
+1. Pásame de cada repartidor: **nombre, email y teléfono** (el email es con el que entrará en la app).
+2. Dime **«enciende el reparto en banana's»**. Con eso hago, en este orden:
+   - doy de alta a los repartidores en Konpify › Configuración › Repartidores (también puedes hacerlo tú, ver `GUIA-PANEL.md`);
+   - guardo en la tienda banana's los ajustes de reparto (punto de salida: el local de San Pablo; dime la dirección exacta) y los datos de la app;
+   - creo la clave «App de reparto» de banana's y el aviso (webhook) hacia la app;
+   - cambio en Vercel las dos variables (`KONPIFY_CLAVE_REPARTO` y `KONPIFY_WEBHOOK_SECRET`) y publico.
+3. Hacemos un pedido real de prueba entre los dos antes de dárselo a los repartidores.
+
+**Mientras tanto:** todo funciona con la tienda de pruebas y dos repartidores de prueba.
 
 ## 3. Mapa de Google en la navegación (opcional)
 

@@ -15,7 +15,7 @@ Este archivo se muda a `~/Proyectos-locales/bananas-reparto/docs/` en la fase 4.
 | 7 | App: navegación y mico en moto | **hecha con el mapa propio** (en producción); mapa de Google bloqueado | bananas-reparto, último de `main` | `npm test` 127/127 (2 nuevas), `tsc`, lint limpios; build de Vercel OK; navegación simulada por Sevilla a 390×844 | mapa de Google (bloqueo 3); voz, vibración, pantalla encendida y aviso de radar real: solo en móvil |
 | 8 | App: llegada, cobro y entrega | **hecha** (en producción) | bananas-reparto `046aa60`; konpify `cb59613` | `npm test` 129/129 (2 nuevas), `tsc`, lint limpios; build de Vercel OK; recorridos de efectivo, datáfono, ya pagado y no entregado contra `pruebas-reparto` a 390×844; bandeja a 1440×900 | aviso de llegada con GPS real y prueba en móvil (bloqueo 5); la web de seguimiento con pedidos de prueba |
 | 9 | App: robustez | **hecha** (en producción) | bananas-reparto `6746c51` | `npm test` 151/151 (22 nuevas: cola, copia, deslizador, cliente), `tsc`, lint limpios; build de Vercel OK; red cortada en local (panel de la app) y en producción (Chromium con service worker) | en un móvil real (bloqueo 5); no hay e2e con Playwright en el repo: el recorrido se hizo a mano con el Playwright del sistema |
-| 10 | Prueba completa, despliegue y entrega | pendiente | | | todo |
+| 10 | Prueba completa, despliegue y entrega | **hecha** | bananas-reparto, último de `main`; konpify `19801e7` | recorrido final en producción con dos repartidores (ver «Fase 10»); revisión de seguridad; `npm test` 151/151 | lo que depende de Stiven (`BLOQUEOS.md`) |
 
 ## Fase 0 · qué se hizo
 
@@ -217,6 +217,16 @@ Tests 129/129, `tsc` y `eslint` limpios. Sin desbordes a 390 y 1440 px. Publicad
 
 **Estado de la tienda de pruebas:** #1011 en la puerta y cobrado, #1012 y #1013 aceptados; el resto cerrados.
 
-## Siguiente paso (fase 10)
+## Fase 10 · qué se hizo
 
-Releer la fase 10 del prompt (`awk '/### Fase 10/,0' docs/PROMPT-REPARTO-FASES.md`): prueba completa de principio a fin, documentación, guías, `CLAUDE.md` del workspace, `INFORME-FINAL.md` y responder `TODO TERMINADO`.
+**Hecho el 2026-12-17.** Detalle en `INFORME-FINAL.md`.
+
+- Recorrido completo en producción con `pruebas-reparto` y los dos repartidores de prueba (pedidos #1014–#1016): asignar, rechazar, reasignar, ruta de 3, reordenar, navegar en simulado, datáfono, efectivo, entregar y un «No entregado». Konpify coincide.
+- Fallo encontrado y corregido: la celebración no se cerraba con la navegación en marcha (`Celebracion.tsx`, el temporizador se reiniciaba en cada repintado).
+- Seguridad revisada: 403 entre repartidores, 401 sin sesión, sin clave o sin token, nada del cliente antes de aceptar, ninguna clave secreta en los archivos públicos ni en git.
+- `tienda-pruebas.mts` admite `--repartidor 2` y `--reasignar <número>`.
+- Documentos: `GUIA-REPARTIDOR.md`, `GUIA-PANEL.md`, `INFORME-FINAL.md`, `README.md`, `BLOQUEOS.md` (el primero ahora es encender la tienda real) y los `CLAUDE.md`.
+
+## Estado
+
+**Todas las fases están hechas y el informe final está escrito.** Lo que queda depende de Stiven: `BLOQUEOS.md`.

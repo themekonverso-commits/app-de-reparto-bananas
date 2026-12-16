@@ -75,4 +75,6 @@ Formato: fecha · decisión · alternativa descartada · por qué.
 | 69 | 2026-12-17 | La copia local caduca entera a las 2 h sin señal, también para pedidos abiertos | Conservar los abiertos | Regla de privacidad del prompt; con señal la copia se renueva cada 10 s, así que solo afecta a 2 h seguidas sin cobertura |
 | 70 | 2026-12-17 | Los pedidos cerrados pierden los datos del cliente también en pantalla, aunque Konpify los sirva 2 h más | Seguir enseñándolos | «Se borran del móvil al entregar»; en «Hechos hoy» basta el número, la zona y el importe |
 | 71 | 2026-12-17 | Sin e2e de Playwright en el repo | Añadir Playwright como dependencia | La fase lo pide solo «si el proyecto ya lo tiene»; el recorrido sin conexión se hizo con el Playwright del sistema contra producción |
+| 72 | 2026-12-17 | La tienda real de banana's no se enciende en la fase 10: la app sigue apuntando a `pruebas-reparto` | Crear ya la clave y los ajustes en banana's | Faltan los datos reales de los repartidores y no se meten datos de prueba en la tienda real; queda como primer paso de `BLOQUEOS.md` |
+| 73 | 2026-12-17 | La caducidad de 2 horas en producción se da por buena con el test de base de datos | Esperar 2 horas para verla en producción | La regla es una línea de SQL ya probada; en la app los datos se borran al entregar, sin esperar |
 

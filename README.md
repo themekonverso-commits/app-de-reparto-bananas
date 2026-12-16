@@ -26,6 +26,14 @@ móvil ──► /api/reparto/…  (servidor de esta app)  ──►  Konpify /a
 - El webhook se crea en Konpify › Configuración › Webhooks de la tienda, con la URL `https://<dominio>/api/webhooks/konpify`; el secreto que enseña va en `KONPIFY_WEBHOOK_SECRET`.
 - En iPhone los avisos solo existen con la app añadida a la pantalla de inicio.
 
+## Sin conexión
+
+- Cada paso (aceptar, rechazar, llegar, cobrar, entregar, no entregado) pasa por la cola de `src/lib/reparto/cola.ts`: se guarda en IndexedDB (`reparto-cola`) con su `Idempotency-Key`, se intenta enviar y, sin señal, queda «Pendiente de enviar» y sale solo al volver (evento `online`, vuelta a la app, sondeo de 10 s y reintentos de 2 s a 60 s).
+- Un pedido solo puede tener un paso sin confirmar. Iniciar ruta y reordenar piden señal.
+- `src/lib/reparto/prever.ts` pinta el paso como hecho mientras espera; `copia.ts` guarda la última cuenta, lista y ruta para abrir sin conexión.
+- Datos del cliente: se quitan del móvil al cerrar el pedido y, sin señal, a las 2 horas. En la pantalla de entrar se borran todas las copias.
+- El service worker (`public/sw.js`) sirve la app sin conexión y recibe los avisos push. Solo se registra en producción.
+
 ## Variables de entorno
 
 | Variable | Para qué |
@@ -49,6 +57,10 @@ npx eslint src
 ```
 
 No lances `npm run build` con el servidor de desarrollo encendido: comparten `.next`.
+
+No hay pruebas de extremo a extremo en el repo. El recorrido completo (dos repartidores, ruta de 3, sin conexión) se hizo en producción con Playwright entrando con un `sign_in_token` de Clerk de cada usuario de prueba. Pedidos de prueba: `node scripts/reparto/tienda-pruebas.mts --pedido [--pagado | --efectivo] [--repartidor 2]` y `--reasignar <número> --repartidor 2`, desde el repo de Konpify.
+
+Guías para personas: `docs/GUIA-REPARTIDOR.md` y `docs/GUIA-PANEL.md`. Resumen de todo el proyecto: `docs/INFORME-FINAL.md`.
 
 Usuarios de prueba (instancia de desarrollo de Clerk): `reparto1+clerk_test@example.com` y `reparto2+clerk_test@example.com`, dados de alta como repartidores en `pruebas-reparto`. El código de verificación de los emails `+clerk_test` es siempre 424242.
 
