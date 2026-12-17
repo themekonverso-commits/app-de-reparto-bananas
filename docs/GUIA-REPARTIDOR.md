@@ -26,7 +26,7 @@ Entra con **el mismo email que le diste a banana's**. Si ves «Tu cuenta no est�
 
 1. En la pantalla de pedidos, toca **Activar avisos** y acepta el permiso.
 2. Cuando la app te pida la ubicación, acepta también: hace falta para guiarte.
-3. Deja el volumen del móvil subido. Con la app abierta, suena y vibra cuando entra un pedido; con la app cerrada, llega una notificación.
+3. Deja el volumen del móvil subido. Con la app abierta, cuando entra un pedido suena el tono de banana's (unos 6 segundos), vibra y aparece el aviso con lo que hay que cobrar y los tiempos. Toca la pantalla una vez al abrir la app para que pueda sonar. Con la app cerrada, llega una notificación con el tono normal del móvil.
 
 Consejo: antes de salir, entra en **Ver mi ruta** y toca **Descargar mapa de Sevilla** (65 MB, mejor con wifi). Así el mapa funciona sin cobertura.
 

@@ -243,6 +243,16 @@ Tests 129/129, `tsc` y `eslint` limpios. Sin desbordes a 390 y 1440 px. Publicad
 - **2,99 € por entrega** en banana's y en `pruebas-reparto`. Las entregas hechas antes del 17-12-2026 a la 01:30 no tienen pago guardado y cuentan 0 €.
 - Comprobado en local contra producción (tienda de pruebas): dos entregas nuevas guardan 299 céntimos; la pantalla enseña 5,98 € hoy, 30 barras en 30 días y el detalle al tocar una barra; sin desbordes a 390 y 1440 px.
 
+## Interfaz tipo Uber y tono de pedido (2026-12-17, publicado)
+
+- **Inicio = mapa siempre** (`MapaInicio.tsx`): mapa gris a pantalla completa en Sevilla con el marcador de banana's en la salida, flecha azul con tu posición y «Centrar». Los pedidos van en el panel inferior «Tus pedidos» (`NavSheet` reutilizado); «Hechos hoy» sale plegado con flecha.
+- **Isla de ganancias** (`IslaGanancias.tsx`, `useGananciasHoy.ts`): píldora arriba con lo ganado hoy; al tocarla crece hacia abajo y enseña los pedidos entregados hoy (se recoge sola a los 5 s). También en la navegación, bajo el banner.
+- **Aviso de pedido nuevo** (`PedidoEntrante.tsx`, `viaje.ts`): sin la ganancia; enseña lo que hay que cobrar en efectivo o «Ya está pagado», recogida en banana's, zona de entrega (centro del código postal con los portales del Catastro; la calle sale al aceptar) y tiempos reales del motor de rutas desde tu posición. Al aceptar: si estás en ruta vuelves a la navegación; si no, se abre el panel.
+- **Entregar optimista**: al deslizar, la ficha se cierra al momento y la entrega va por la cola; si falla, aviso arriba.
+- Menú con «Cerrar sesión» al final; flecha azul por defecto en la navegación; mapas en gris.
+- **Tono de pedido nuevo**: `public/sonidos/pedido-nuevo.mp3`, segundos 9 a 15 de la canción que pasó Stiven (6 s, normalizado). `aviso.ts` lo carga al primer toque y lo toca con Web Audio; si no ha cargado, suenan las tres notas de antes. `/sonidos` es público en `proxy.ts`. Con la app cerrada suena el tono de notificaciones del móvil (una web no puede cambiarlo).
+- Comprobado: 160/160 pruebas, tsc y eslint limpios; en producción el MP3 da 200 sin sesión y la app sigue llevando a entrar.
+
 ## Estado
 
 **Todas las fases están hechas y el informe final está escrito.** Lo que queda depende de Stiven: `BLOQUEOS.md`.
