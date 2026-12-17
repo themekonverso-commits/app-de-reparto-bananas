@@ -33,13 +33,28 @@ const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
  * Todo el panel se dibuja siempre y lo que no cabe queda por debajo de la pantalla
  * (translateY = alto del contenido extra), así la animación es solo un transform.
  */
-export default function NavSheet({ open, onOpenChange, header, peek, children, onPeekHeight, topGap = "11.5rem", label = "Panel del viaje", handleLabels = ["Ver paradas y detalles", "Ocultar paradas y detalles"] }: Props) {
+export default function NavSheet({
+  open,
+  onOpenChange,
+  header,
+  peek,
+  children,
+  onPeekHeight,
+  topGap = "11.5rem",
+  label = "Panel del viaje",
+  handleLabels = ["Ver paradas y detalles", "Ocultar paradas y detalles"],
+}: Props) {
   const peekRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [bodyH, setBodyH] = useState(0);
   const [peekH, setPeekH] = useState(0);
   const [drag, setDrag] = useState<number | null>(null);
-  const gesture = useRef<{ y: number; t: number; base: number; moved: boolean } | null>(null);
+  const gesture = useRef<{
+    y: number;
+    t: number;
+    base: number;
+    moved: boolean;
+  } | null>(null);
   const expandable = Boolean(children);
   const onPeekRef = useRef(onPeekHeight);
   useEffect(() => {
@@ -62,7 +77,8 @@ export default function NavSheet({ open, onOpenChange, header, peek, children, o
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onOpenChange(false);
+    const onKey = (e: KeyboardEvent) =>
+      e.key === "Escape" && onOpenChange(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onOpenChange]);
@@ -77,7 +93,12 @@ export default function NavSheet({ open, onOpenChange, header, peek, children, o
 
   function down(e: React.PointerEvent) {
     if (!expandable || e.button !== 0) return;
-    gesture.current = { y: e.clientY, t: e.timeStamp, base: rest, moved: false };
+    gesture.current = {
+      y: e.clientY,
+      t: e.timeStamp,
+      base: rest,
+      moved: false,
+    };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function move(e: React.PointerEvent) {
@@ -116,27 +137,51 @@ export default function NavSheet({ open, onOpenChange, header, peek, children, o
           aria-hidden
           onClick={() => onOpenChange(false)}
           className="absolute inset-0 z-10 bg-black"
-          style={{ opacity: progress * 0.3, pointerEvents: open ? "auto" : "none", transition: dragging ? "none" : `opacity 400ms ${EASE}` }}
+          style={{
+            opacity: progress * 0.3,
+            pointerEvents: open ? "auto" : "none",
+            transition: dragging ? "none" : `opacity 400ms ${EASE}`,
+          }}
         />
       )}
       <section
         aria-label={label}
         className="absolute inset-x-0 bottom-0 z-20 motion-reduce:transition-none!"
-        style={{ transform: `translate3d(0, ${y}px, 0)`, transition: dragging ? "none" : `transform 450ms ${EASE}` }}
+        style={{
+          transform: `translate3d(0, ${y}px, 0)`,
+          transition: dragging ? "none" : `transform 450ms ${EASE}`,
+        }}
       >
         <div className="mx-auto max-w-md rounded-t-3xl bg-white shadow-[0_-8px_30px_rgba(0,0,0,0.18)]">
-          <div ref={peekRef} className="px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-            <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => ((gesture.current = null), setDrag(null))} className={expandable ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""}>
+          <div
+            ref={peekRef}
+            className="px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]"
+          >
+            <div
+              onPointerDown={down}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={() => ((gesture.current = null), setDrag(null))}
+              className={
+                expandable
+                  ? "cursor-grab touch-none select-none active:cursor-grabbing"
+                  : ""
+              }
+            >
               <button
                 type="button"
                 // Con el ratón o el dedo lo decide la cabecera entera; el botón queda para el teclado.
-                onClick={(e) => e.detail === 0 && expandable && onOpenChange(!open)}
+                onClick={(e) =>
+                  e.detail === 0 && expandable && onOpenChange(!open)
+                }
                 tabIndex={expandable ? 0 : -1}
                 aria-expanded={open}
                 aria-label={open ? handleLabels[1] : handleLabels[0]}
                 className="flex h-7 w-full items-center justify-center"
               >
-                <span className={`h-1.5 w-11 rounded-full ${expandable ? "bg-neutral-300" : "bg-transparent"}`} />
+                <span
+                  className={`h-1.5 w-11 rounded-full ${expandable ? "bg-neutral-300" : "bg-transparent"}`}
+                />
               </button>
               {header}
             </div>
@@ -147,8 +192,11 @@ export default function NavSheet({ open, onOpenChange, header, peek, children, o
             inert={!open}
             aria-hidden={!open}
             // Abierto, el panel nunca sube tanto como para tapar el banner de la maniobra (~11 rem arriba).
-            style={{ maxHeight: `max(9rem, calc(100dvh - ${peekH}px - ${topGap}))` }}
-            className="overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+            style={{
+              maxHeight: `max(9rem, calc(100dvh - ${peekH}px - ${topGap}))`,
+            }}
+            className="overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
+          >
             {children}
           </div>
         </div>

@@ -10,6 +10,8 @@ import { getStoredMap } from "@/lib/offlineMap";
 import type { LatLng } from "@/lib/types";
 import { useMyLocation } from "@/lib/useMyLocation";
 import { useRouteShape } from "@/lib/useRouteShape";
+// Marca como hechas en el mapa las paradas cuya entrega ya se cerró (se suscribe al importarse).
+import "@/lib/reparto/ruta";
 
 const SEVILLA: LatLng = { lat: 37.389, lng: -5.9956 };
 const AZUL = "#1a73e8";
