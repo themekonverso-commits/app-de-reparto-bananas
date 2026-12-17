@@ -20,7 +20,7 @@ Fecha: 17 de diciembre de 2026. Las 11 fases (0–10) están hechas. La app y Ko
 | Repositorio | Commits |
 | --- | --- |
 | `konpify` (GitHub, `main`, desplegado) | `d832490` base de datos · `a0834c7` API, webhooks y MCP · `7297037` panel · `e67389d`, `adb722c`, `d271feb`, `66c58e3`, `cb59613`, `19801e7` tienda de pruebas |
-| `bananas-reparto` (local, sin GitHub todavía) | 22 commits sobre la copia de RutaVoz, del primero de marca (`dcda8aa`) al último; publicado en Vercel con la CLI |
+| `bananas-reparto` (local, sin GitHub todavía) | 20 commits sobre la copia de RutaVoz, del primero de marca (`dcda8aa`) al último; publicado en Vercel con la CLI |
 | RutaVoz y la web de banana's | sin cambios |
 
 Migraciones de Konpify en producción: dos, solo de altas (`20261215120000_reparto.sql`, `20261215130000_reparto_api.sql`), con rama de respaldo en Neon antes de aplicarlas.
