@@ -5,7 +5,7 @@ import { SignOutButton } from "@clerk/nextjs";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { avisarPedidoNuevo, prepararSonido } from "@/lib/reparto/aviso";
+import { avisarPedidoNuevo, empezarTimbre, pararTimbre, prepararSonido } from "@/lib/reparto/aviso";
 import { ErrorReparto, MENSAJES } from "@/lib/reparto/cliente";
 import { nuevasAsignadas, useEntregas } from "@/lib/reparto/entregas";
 import { zona } from "@/lib/reparto/formato";
@@ -114,6 +114,20 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta }: Pro
   const sesionCaducada = error?.estado === 401;
   const hoy = useGananciasHoy(zonaHoraria, hechos.length);
   const entrante = nuevos.find((e) => !luego.has(e.id));
+  const timbre = entrante && !ficha && !paraRechazar ? entrante.id : null;
+
+  // Mientras el aviso de pedido nuevo está en pantalla, suena en bucle; para al aceptar, rechazar o «luego».
+  // Se reintenta cada segundo porque el navegador solo deja sonar tras el primer toque.
+  useEffect(() => {
+    if (!timbre) return;
+    empezarTimbre(timbre);
+    const t = setInterval(() => empezarTimbre(timbre), 1000);
+    return () => {
+      clearInterval(t);
+      pararTimbre();
+    };
+  }, [timbre]);
+
   const isla = <IslaGanancias cents={hoy?.cents ?? null} entregas={hoy?.entregas ?? null} moneda={hoy?.moneda ?? "EUR"} />;
   const titulo =
     cargadoEn === null && !error
