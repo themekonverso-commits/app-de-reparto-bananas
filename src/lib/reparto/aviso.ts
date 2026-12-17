@@ -128,3 +128,30 @@ export function avisarPedidoNuevo(cuantos: number, zona: string): void {
   vibrar();
   void notificar(cuantos === 1 ? "Pedido nuevo" : `${cuantos} pedidos nuevos`, cuantos === 1 ? zona : "Abre la app para aceptarlos", "pedido-nuevo");
 }
+
+/**
+ * Sonido al conectarse o desconectarse (el mismo para las dos cosas): dos notas cortas y una vibración breve.
+ * Va tras un toque, así que el navegador lo deja sonar.
+ */
+export function sonarConexion(): void {
+  prepararSonido();
+  const ctx = audio;
+  if (ctx) {
+    void ctx.resume().catch(() => undefined);
+    const t0 = ctx.currentTime + 0.02;
+    [784, 1175].forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      const gan = ctx.createGain();
+      const t = t0 + i * 0.12;
+      osc.type = "sine";
+      osc.frequency.value = hz;
+      gan.gain.setValueAtTime(0.0001, t);
+      gan.gain.exponentialRampToValueAtTime(0.45, t + 0.015);
+      gan.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      osc.connect(gan).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  }
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(60);
+}

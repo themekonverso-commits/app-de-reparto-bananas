@@ -26,6 +26,7 @@ import {
   empezarTimbre,
   pararTimbre,
   prepararSonido,
+  sonarConexion,
 } from "@/lib/reparto/aviso";
 import {
   ErrorReparto,
@@ -127,6 +128,7 @@ export default function Bandeja({
         idem: nuevaClave(),
       });
       setConectado(r.online);
+      sonarConexion();
       if (
         !r.online &&
         useEntregas.getState().entregas.some((x) => EN_CURSO.includes(x.status))
