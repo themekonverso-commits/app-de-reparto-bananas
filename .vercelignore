@@ -5,3 +5,8 @@ coverage
 *.tsbuildinfo
 .env*
 .clerk
+
+# App de Android (se compila en GitHub, no en Vercel)
+android
+capacitor-www
+.github

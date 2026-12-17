@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">banana\'s Reparto</string>
+    <string name="title_activity_main">banana\'s Reparto</string>
+    <string name="package_name">com.bananasfresh.reparto</string>
+    <string name="custom_url_scheme">com.bananasfresh.reparto</string>
+</resources>

@@ -1,0 +1,85 @@
+# Compila la APK de Android de banana's Reparto en los servidores de GitHub
+# (en el Mac no hay espacio para las herramientas de Android).
+#
+# Se lanza a mano (Actions › APK Android › Run workflow) o al subir una etiqueta v1.2.3.
+# Secretos del repositorio (Settings › Secrets and variables › Actions):
+#   ANDROID_KEYSTORE_BASE64    la llave de firma (~/.config/bananas-reparto/firma-android.p12) en base64
+#   ANDROID_KEYSTORE_PASSWORD  su contraseña (~/.config/bananas-reparto/firma-android.pass)
+# Sin la llave, sale una APK de prueba firmada con una llave temporal: se instala, pero
+# la siguiente no se podrá instalar encima.
+
+name: APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Dependencias
+        run: npm ci --ignore-scripts
+
+      - name: Copiar la configuración a Android
+        run: npx cap sync android
+
+      - name: Preparar la llave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.p12"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/firma.p12" >> "$GITHUB_ENV"
+            echo "Firma: llave de banana's"
+          else
+            echo "::warning::Sin la llave de firma: se compila una APK de prueba."
+          fi
+
+      - name: Compilar
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          APK_VERSION_CODE: ${{ github.run_number }}
+          APK_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('1.0.{0}', github.run_number) }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/bananas-reparto.apk"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/bananas-reparto.apk"
+          fi
+          rm -f "$RUNNER_TEMP/firma.p12"
+
+      - name: Guardar la APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bananas-reparto-apk
+          path: ${{ runner.temp }}/bananas-reparto.apk
+          retention-days: 30
+
+      - name: Publicar como versión (solo con etiqueta)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" "$RUNNER_TEMP/bananas-reparto.apk" --title "banana's Reparto ${{ github.ref_name }}" --notes "APK de Android para los repartidores."
