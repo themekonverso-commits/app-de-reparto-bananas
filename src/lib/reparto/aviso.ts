@@ -1,6 +1,22 @@
 /** Aviso de pedido nuevo con la app abierta: sonido, vibración y notificación del sistema si hay permiso. */
 
 let audio: AudioContext | null = null;
+let tono: AudioBuffer | null = null;
+let sonando: AudioBufferSourceNode | null = null;
+
+/** Sonido de pedido nuevo: 6 s recortados de la canción (segundos 9 a 15). */
+const TONO_URL = "/sonidos/pedido-nuevo.mp3";
+
+async function cargarTono(ctx: AudioContext): Promise<void> {
+  if (tono) return;
+  try {
+    const res = await fetch(TONO_URL);
+    if (!res.ok) return;
+    tono = await ctx.decodeAudioData(await res.arrayBuffer());
+  } catch {
+    // si no carga, suenan las tres notas de respaldo
+  }
+}
 
 /** Los navegadores solo dejan sonar tras un toque: se llama en el primer toque de la pantalla. */
 export function prepararSonido(): void {
@@ -9,14 +25,31 @@ export function prepararSonido(): void {
     if (!Ctor) return;
     audio ??= new Ctor();
     if (audio.state === "suspended") void audio.resume();
+    void cargarTono(audio);
   } catch {
     // sin sonido: quedan la vibración y la notificación
   }
 }
 
-/** Tres notas ascendentes, cortas y claras (se oye con el móvil en el soporte de la moto). */
+/** Suena el tono de pedido nuevo; si aún no ha cargado, tres notas cortas. */
 export function sonar(): void {
   if (!audio || audio.state !== "running") return;
+  if (tono) {
+    try {
+      sonando?.stop();
+    } catch {
+      // ya había terminado
+    }
+    const src = audio.createBufferSource();
+    src.buffer = tono;
+    src.connect(audio.destination);
+    src.onended = () => {
+      if (sonando === src) sonando = null;
+    };
+    src.start();
+    sonando = src;
+    return;
+  }
   const t0 = audio.currentTime;
   [660, 880, 1175].forEach((hz, i) => {
     const osc = audio!.createOscillator();
