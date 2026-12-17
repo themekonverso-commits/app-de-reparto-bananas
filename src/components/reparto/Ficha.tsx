@@ -17,10 +17,11 @@ type Props = {
   onNoEntregado(): void;
   /** Hay un paso guardado en el teléfono sin confirmar. */
   pendiente?: boolean;
+  onError?(mensaje: string): void;
 };
 
 /** Ficha del pedido. Antes de aceptar solo hay zona, artículos y cobro; después, cliente, dirección y detalle. */
-export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAceptar, onRechazar, onNoEntregado, pendiente = false }: Props) {
+export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAceptar, onRechazar, onNoEntregado, pendiente = false, onError }: Props) {
   // Si la ficha se abrió con el pedido en la calle, el panel sigue montado al entregarlo (para la celebración).
   const [enPuerta] = useState(() => e.status === "en_camino" || e.status === "en_destino");
   const tel = telefono(e.customer?.phone);
@@ -145,7 +146,7 @@ export default function Ficha({ entrega: e, zonaHoraria, ocupada, onCerrar, onAc
 
         {(enPuerta || e.status === "en_camino" || e.status === "en_destino") && e.status !== "fallida" && (
           <footer className="border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-            <PanelEntrega id={e.id} onEntregada={onCerrar} onNoEntregado={onNoEntregado} />
+            <PanelEntrega id={e.id} onEntregada={onCerrar} onNoEntregado={onNoEntregado} onError={onError} />
           </footer>
         )}
 

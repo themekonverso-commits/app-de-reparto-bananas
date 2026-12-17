@@ -279,7 +279,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta }: Pro
             <NavigationView
               onExit={() => setVista("ruta")}
               reparto={{
-                actions: (stop, ctx) => <PanelEntrega key={stop.id} id={stop.id} cerca={ctx.arrived} onEntregada={ctx.delivered} onNoEntregado={ctx.failed} />,
+                actions: (stop, ctx) => <PanelEntrega key={stop.id} id={stop.id} cerca={ctx.arrived} onEntregada={ctx.delivered} onNoEntregado={ctx.failed} onError={setAviso} />,
                 onFail: async (stop, motivo) => {
                   try {
                     if ((await fallar(stop.id, motivo || "Sin motivo")) === "en_cola") setAviso(MENSAJES.en_cola);
@@ -302,11 +302,11 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta }: Pro
           key={entrante.id}
           entrega={entrante}
           cuantos={nuevos.length}
-          fee={hoy?.fee ?? null}
           tienda={salidaTienda}
           ocupada={Boolean(ocupadas[entrante.id])}
           pendiente={Boolean(pendientes[entrante.id])}
-          onAceptar={() => hacer(() => aceptar(entrante.id))}
+          // En ruta, se acepta y se sigue navegando; si no, se abre el panel para ver el pedido.
+          onAceptar={() => hacer(() => aceptar(entrante.id)).then(() => vista === "bandeja" && setHoja(true))}
           onLuego={() => setLuego((l) => new Set(l).add(entrante.id))}
         />
       )}
@@ -321,6 +321,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta }: Pro
           onAceptar={() => hacer(() => aceptar(ficha.id))}
           onRechazar={() => setRechazando(ficha.id)}
           onNoEntregado={() => setFallando(ficha.id)}
+          onError={setAviso}
         />
       )}
       {fallando && (

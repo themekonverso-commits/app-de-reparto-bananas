@@ -1,8 +1,8 @@
 "use client";
 
-import { Banknote, Clock, LocateOff, ShoppingBag, Store, X } from "lucide-react";
+import { Banknote, CircleCheck, Clock, LocateOff, ShoppingBag, Store, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { cobro, euros, resumenArticulos, zona } from "@/lib/reparto/formato";
+import { euros, resumenArticulos, zona } from "@/lib/reparto/formato";
 import type { Entrega } from "@/lib/reparto/tipos";
 import { calcularViaje, distancia, minutos, type Viaje } from "@/lib/reparto/viaje";
 import type { StartPoint } from "@/lib/types";
@@ -12,8 +12,6 @@ type Props = {
   entrega: Entrega;
   /** Cuántos pedidos nuevos hay en total (si hay más de uno, «1 de 3»). */
   cuantos: number;
-  /** Lo que gana el repartidor al entregarlo (null mientras no se sabe). */
-  fee: number | null;
   tienda: StartPoint | null;
   ocupada: boolean;
   pendiente: boolean;
@@ -23,10 +21,10 @@ type Props = {
 };
 
 /**
- * Aviso de pedido nuevo que sube desde abajo sobre el mapa (o sobre la navegación), con lo que se gana,
- * la recogida en banana's, la zona de entrega y los tiempos reales por las calles desde donde estás.
+ * Aviso de pedido nuevo que sube desde abajo sobre el mapa (o sobre la navegación), con lo que hay que
+ * cobrar al cliente (nada si ya está pagado), la recogida en banana's, la zona de entrega y los tiempos reales por las calles desde donde estás.
  */
-export default function PedidoEntrante({ entrega: e, cuantos, fee, tienda, ocupada, pendiente, onAceptar, onLuego }: Props) {
+export default function PedidoEntrante({ entrega: e, cuantos, tienda, ocupada, pendiente, onAceptar, onLuego }: Props) {
   const { location: yo, status } = useMyLocation();
   const [viaje, setViaje] = useState<Viaje | null>(null);
   const [entrado, setEntrado] = useState(false);
@@ -54,7 +52,7 @@ export default function PedidoEntrante({ entrega: e, cuantos, fee, tienda, ocupa
   }, [yoClave, tienda, zip]);
 
   const total = viaje?.hastaTienda && viaje.hastaEntrega ? { s: viaje.hastaTienda.segundos + viaje.hastaEntrega.segundos, m: viaje.hastaTienda.metros + viaje.hastaEntrega.metros } : null;
-  const aCobrar = cobro(e);
+  const porCobrar = !e.payment.paid && e.payment.to_collect_cents > 0;
 
   return (
     <div className="fixed inset-0 z-[65] flex items-end justify-center">
@@ -77,14 +75,18 @@ export default function PedidoEntrante({ entrega: e, cuantos, fee, tienda, ocupa
               <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
-          <p className="mt-1 font-titulo text-5xl leading-none font-extrabold tabular-nums">{fee === null ? "–" : euros(fee, e.currency)}</p>
-          <p id="pe-ganancia" className="mt-2 inline-block rounded-lg bg-neutral-100 px-2.5 py-1 text-sm text-neutral-800">
-            Ganancia al entregar el pedido {e.order.name}
-          </p>
-          {aCobrar && (
-            <p className="mt-2 flex w-fit items-center gap-1.5 rounded-lg bg-sol px-2.5 py-1 text-sm font-semibold text-tinta">
-              <Banknote className="h-4 w-4" aria-hidden />
-              {aCobrar}
+          {porCobrar ? (
+            <>
+              <p className="mt-1 font-titulo text-5xl leading-none font-extrabold tabular-nums">{euros(e.payment.to_collect_cents, e.currency)}</p>
+              <p id="pe-ganancia" className="mt-2 flex w-fit items-center gap-1.5 rounded-lg bg-sol px-2.5 py-1 text-sm font-semibold text-tinta">
+                <Banknote className="h-4 w-4" aria-hidden />
+                {e.payment.method === "cash_on_delivery" ? "Cobrar en efectivo al entregar" : "Cobrar al entregar"} · {e.order.name}
+              </p>
+            </>
+          ) : (
+            <p id="pe-ganancia" className="mt-2 flex w-fit items-center gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1 text-base font-semibold text-brand-dark">
+              <CircleCheck className="h-5 w-5" aria-hidden />
+              Ya está pagado · no cobras nada · {e.order.name}
             </p>
           )}
         </div>
@@ -92,7 +94,7 @@ export default function PedidoEntrante({ entrega: e, cuantos, fee, tienda, ocupa
         <ul className="mt-3 divide-y divide-neutral-200 border-y border-neutral-200 text-base">
           <li className="flex min-h-12 items-center gap-3 px-5 py-2">
             <ShoppingBag className="h-5 w-5 shrink-0" aria-hidden />
-            {resumenArticulos(e)} · {euros(e.total_cents, e.currency)}
+            {resumenArticulos(e)}
           </li>
           <li className="flex min-h-12 items-center gap-3 px-5 py-2">
             <Clock className="h-5 w-5 shrink-0" aria-hidden />

@@ -1,13 +1,14 @@
 "use client";
 
-import { Inbox, Menu as IconoMenu, Wallet, X } from "lucide-react";
+import { SignOutButton } from "@clerk/nextjs";
+import { Inbox, LogOut, Menu as IconoMenu, Wallet, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 export type Pantalla = "pedidos" | "ganancias";
 
 const OPCIONES: { id: Pantalla; texto: string; Icono: typeof Inbox }[] = [
-  { id: "pedidos", texto: "Pedidos", Icono: Inbox },
+  { id: "pedidos", texto: "Mapa y pedidos", Icono: Inbox },
   { id: "ganancias", texto: "Ganancias", Icono: Wallet },
 ];
 
@@ -63,6 +64,14 @@ export default function Menu({ actual, onIr }: { actual: Pantalla; onIr(p: Panta
                 </li>
               ))}
             </ul>
+            <div className="mt-auto border-t border-black/10 px-2 pt-2">
+              <SignOutButton>
+                <button className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-lg font-semibold text-red-700">
+                  <LogOut className="h-6 w-6" aria-hidden />
+                  Cerrar sesión
+                </button>
+              </SignOutButton>
+            </div>
           </nav>
         </div>
       )}

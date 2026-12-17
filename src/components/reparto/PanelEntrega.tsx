@@ -16,13 +16,15 @@ type Props = {
   /** Tras la celebración: pasar a la siguiente parada o cerrar la ficha. */
   onEntregada(): void;
   onNoEntregado(): void;
+  /** Si el envío de la entrega falla después de haber cerrado la pantalla. */
+  onError?(mensaje: string): void;
 };
 
 /**
  * Los pasos en la puerta, en orden: «He llegado» → cobro (si está pendiente) → «Desliza para entregar».
  * El cobro solo apunta en Konpify lo que el repartidor ya ha cobrado en mano o con el datáfono.
  */
-export default function PanelEntrega({ id, cerca = false, onEntregada, onNoEntregado }: Props) {
+export default function PanelEntrega({ id, cerca = false, onEntregada, onNoEntregado, onError }: Props) {
   const entrega = useEntregas((s) => s.entregas.find((e) => e.id === id));
   const ocupada = useEntregas((s) => Boolean(s.ocupadas[id]));
   const pendiente = useEntregas((s) => s.pendientes[id]);
@@ -40,9 +42,19 @@ export default function PanelEntrega({ id, cerca = false, onEntregada, onNoEntre
     }
   }
 
+  /**
+   * Entregar no espera a Konpify: la entrega se guarda en el teléfono y se envía por detrás (si no hay señal,
+   * sale sola al volver), así que la celebración y la salida son inmediatas. Si Konpify la rechaza, se avisa.
+   */
+  function entregarYa() {
+    setCelebrando(true);
+    entregar(id).catch((e) => onError?.(`${entrega?.order.name ?? "El pedido"} no se pudo marcar como entregado: ${e instanceof ErrorReparto ? e.message : "inténtalo de nuevo."}`));
+  }
+
   if (celebrando) return <Celebracion onFin={onEntregada} />;
   // Un paso sin confirmar bloquea el siguiente: no se cobra ni se entrega sobre algo que Konpify aún no sabe.
-  if (pendiente && entrega) {
+  // Mientras se está enviando (ocupada) no es «sin conexión»: solo se avisa si se ha quedado en cola.
+  if (pendiente && entrega && !ocupada) {
     return (
       <div role="status" className="flex items-start gap-3 rounded-2xl bg-neutral-100 px-4 py-3 text-tinta">
         <CloudOff className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
@@ -110,7 +122,7 @@ export default function PanelEntrega({ id, cerca = false, onEntregada, onNoEntre
           <p className="text-center text-sm font-semibold text-brand-dark">
             {entrega.payment.collected_method === "efectivo" ? `Cobrado en efectivo · ${euros(entrega.payment.collected_amount_cents ?? 0, entrega.currency)}` : entrega.payment.collected_method === "datafono" ? `Cobrado con datáfono · ${euros(entrega.payment.collected_amount_cents ?? 0, entrega.currency)}` : "Ya está pagado: no hay que cobrar."}
           </p>
-          <SlideToConfirm label="Desliza para entregar" busy={ocupada} onConfirm={() => hacer(() => entregar(id), () => setCelebrando(true))} />
+          <SlideToConfirm label="Desliza para entregar" busy={ocupada} onConfirm={entregarYa} />
         </>
       )}
       {noEntregado}

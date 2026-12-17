@@ -23,6 +23,17 @@ function flecha(): HTMLElement {
   return el;
 }
 
+/** banana's en el mapa: el mico en un círculo amarillo con su nombre debajo. */
+function marcaTienda(): HTMLElement {
+  const el = document.createElement("div");
+  el.setAttribute("aria-label", "banana's");
+  el.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px";
+  el.innerHTML =
+    '<span style="width:46px;height:46px;border-radius:50%;background:#FFC20E;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);overflow:hidden;display:block"><img src="/marca/mico.webp" alt="" style="width:100%;height:100%;object-fit:cover"></span>' +
+    '<span style="font:800 12px/1 system-ui,sans-serif;color:#0B2E22;background:#fff;border-radius:999px;padding:3px 7px;box-shadow:0 1px 4px rgba(0,0,0,.25)">banana&#39;s</span>';
+  return el;
+}
+
 /**
  * Mapa de la pantalla principal, a pantalla completa y en gris: sigue tu posición hasta que lo mueves
  * con el dedo (entonces sale «Centrar»). Si hay ruta, pinta el recorrido y las paradas numeradas.
@@ -33,10 +44,12 @@ export default function MapaInicio({ abajo, salida }: { abajo: number; salida: L
   const yoRef = useRef<Marker | null>(null);
   const rumbo = useRef(0);
   const [ready, setReady] = useState(false);
-  const [seguir, setSeguir] = useState(true);
+  /** Al abrir se ve Sevilla con banana's (y tú, si hay GPS); seguirte empieza al tocar «Centrar». */
+  const [seguir, setSeguir] = useState(false);
   const { location: yo, status, retry } = useMyLocation();
   const { points, line, onRoads, pointKey } = useRouteShape();
   const inicio = useRef(salida ?? SEVILLA);
+  const salidaRef = useRef(salida);
 
   useEffect(() => {
     let map: MapLibreMap | null = null;
@@ -45,12 +58,12 @@ export default function MapaInicio({ abajo, salida }: { abajo: number; salida: L
       .catch(() => null)
       .then((file) => {
         if (cancelado || !container.current) return;
-        const c = inicio.current;
+        const c = SEVILLA;
         map = new MapLibreMap({
           container: container.current,
           style: buildStyle(openArchive(file)),
           center: [c.lng, c.lat],
-          zoom: 15,
+          zoom: 12.6,
           maxZoom: 18,
           minZoom: 9,
           attributionControl: { compact: true },
@@ -58,6 +71,7 @@ export default function MapaInicio({ abajo, salida }: { abajo: number; salida: L
         map.on("dragstart", () => setSeguir(false));
         map.on("load", () => {
           addRouteLayers(map!);
+          if (salidaRef.current) new Marker({ element: marcaTienda(), anchor: "bottom" }).setLngLat([salidaRef.current.lng, salidaRef.current.lat]).addTo(map!);
           mapRef.current = map;
           setReady(true);
         });
@@ -87,7 +101,7 @@ export default function MapaInicio({ abajo, salida }: { abajo: number; salida: L
 
   useEffect(() => {
     const m = mapRef.current;
-    if (m && ready) paintRoute(m, points, line, onRoads);
+    if (m && ready) paintRoute(m, points.filter((p) => p.kind !== "start"), line, onRoads);
   }, [points, line, onRoads, ready]);
 
   // Sin GPS, el mapa encuadra la ruta (si la hay).
@@ -128,17 +142,15 @@ export default function MapaInicio({ abajo, salida }: { abajo: number; salida: L
         </button>
       )}
       {(status === "denied" || status === "unavailable") && (
-        <div role="alert" style={{ bottom: abajo + 88 }} className="absolute inset-x-4 z-[5] mx-auto max-w-md rounded-2xl bg-white p-3 text-tinta shadow-[0_3px_12px_rgba(0,0,0,0.2)]">
-          <p className="flex items-center gap-2 text-base font-bold">
-            <LocateOff className="h-5 w-5 shrink-0 text-red-700" aria-hidden />
-            Activa la ubicación
-          </p>
-          <p className="mt-1 text-sm text-neutral-700">
-            La app la necesita para guiarte y calcular cuánto tardas en cada pedido. Permítela para esta app en los ajustes del navegador o del teléfono.
+        <div role="alert" style={{ bottom: abajo + 16 }} className="absolute left-4 z-[5] flex max-w-[calc(100%-6.5rem)] items-center gap-2 rounded-2xl bg-white py-2 pr-2 pl-3 text-tinta shadow-[0_3px_12px_rgba(0,0,0,0.2)]">
+          <LocateOff className="h-5 w-5 shrink-0 text-red-700" aria-hidden />
+          <p className="text-sm leading-tight">
+            <strong className="block">Activa la ubicación</strong>
+            La necesitamos para los tiempos de cada pedido.
           </p>
           {status === "denied" && (
-            <button onClick={retry} className="mt-2 min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white">
-              Ya la he activado
+            <button onClick={retry} className="min-h-11 shrink-0 rounded-xl bg-brand px-3 text-sm font-semibold text-white">
+              Listo
             </button>
           )}
         </div>
