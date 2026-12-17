@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronUp, CloudOff, List, RefreshCw, Route, WifiOff, X } from "lucide-react";
+import { ChevronDown, ChevronUp, CloudOff, List, RefreshCw, Route, WifiOff, X } from "lucide-react";
 import { SignOutButton } from "@clerk/nextjs";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -56,6 +56,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta }: Pro
   const [aviso, setAviso] = useState<string | null>(null);
   const [vista, setVista] = useState<"bandeja" | "ruta" | "navegar">("bandeja");
   const [hoja, setHoja] = useState(false);
+  const [verHechos, setVerHechos] = useState(false);
   /** Pedidos nuevos cuyo aviso se ha cerrado con «luego»: siguen en la lista. */
   const [luego, setLuego] = useState<Set<string>>(() => new Set());
   const [abajo, setAbajo] = useState(120);
@@ -251,11 +252,24 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta }: Pro
           )}
 
           {hechos.length > 0 && (
-            <section aria-labelledby="t-hechos" className="space-y-3">
-              <h2 id="t-hechos" className="font-titulo text-lg font-extrabold text-neutral-600">
-                Hechos hoy · {hechos.length}
+            // Plegados por defecto: se despliegan con un toque.
+            <section className="space-y-3">
+              <h2>
+                <button
+                  onClick={() => setVerHechos((v) => !v)}
+                  aria-expanded={verHechos}
+                  aria-controls="lista-hechos"
+                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl bg-neutral-100 px-4 font-titulo text-lg font-extrabold text-neutral-700"
+                >
+                  Hechos hoy · {hechos.length}
+                  <ChevronDown className={`h-6 w-6 shrink-0 transition-transform duration-300 ${verHechos ? "rotate-180" : ""}`} aria-hidden />
+                </button>
               </h2>
-              {hechos.map(tarjeta)}
+              {verHechos && (
+                <div id="lista-hechos" className="space-y-3">
+                  {hechos.map(tarjeta)}
+                </div>
+              )}
             </section>
           )}
 
