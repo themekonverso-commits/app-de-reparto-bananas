@@ -69,3 +69,12 @@ Para volver a los pedidos: menú › **Pedidos**.
 - **«Este pedido ya no es tuyo»:** banana's se lo ha dado a otro repartidor. No hagas nada con él.
 - **«Tu sesión ha caducado»:** toca «Volver a entrar» y entra con tu email.
 - **Los datos del cliente desaparecen al entregar:** es a propósito, para proteger su privacidad.
+
+## La app de Android
+
+1. Descarga `bananas-reparto.apk` del enlace que te pase banana's y ábrela. Android te pedirá permitir «instalar apps desconocidas»: acéptalo.
+2. Entra con tu email y el código de 6 cifras que te llega al correo (dentro de la app no se puede entrar con Google).
+3. Acepta el permiso de **notificaciones**: así te suena el pedido nuevo aunque tengas la app cerrada o el móvil bloqueado. Suena hasta que toques el aviso.
+4. Si los avisos no te llegan con la app cerrada (pasa en algunos Xiaomi, Huawei u Oppo): Ajustes › Batería › banana's Reparto › **Sin restricciones**. Y quita el modo «No molestar» mientras trabajas.
+5. Las versiones nuevas se instalan encima, sin desinstalar.
+

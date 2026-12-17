@@ -253,6 +253,16 @@ Tests 129/129, `tsc` y `eslint` limpios. Sin desbordes a 390 y 1440 px. Publicad
 - **Tono de pedido nuevo**: `public/sonidos/pedido-nuevo.mp3`, segundos 9 a 15 de la canción que pasó Stiven (6 s, normalizado). `aviso.ts` lo carga al primer toque y lo toca con Web Audio; si no ha cargado, suenan las tres notas de antes. `/sonidos` es público en `proxy.ts`. Con la app cerrada suena el tono de notificaciones del móvil (una web no puede cambiarlo).
 - Comprobado: 160/160 pruebas, tsc y eslint limpios; en producción el MP3 da 200 sin sesión y la app sigue llevando a entrar.
 
+## App de Android y avisos con la app cerrada (2026-12-17, publicado)
+
+- **Repositorio:** `themekonverso-commits/app-de-reparto-bananas` (privado). La APK se compila en GitHub Actions (`.github/workflows/apk-android.yml`) al subir una etiqueta `v*` y queda en Releases (v1.0.2 la última). En el Mac no hay espacio para las herramientas de Android.
+- **Capacitor 9** (`capacitor.config.ts`, carpeta `android/`): cáscara nativa `com.bananasfresh.reparto` que abre la web publicada; `allowNavigation` al dominio de Clerk (sin eso Android abría Chrome) y `appendUserAgent: BananasRepartoApp` para que la web sepa que está en la app (`src/lib/app-nativa.ts`). Dentro de la app se esconde «Continuar con Google» (Google bloquea las vistas web de las apps) y se entra con email y código (`FormularioAcceso.tsx`).
+- **Firma:** llave PKCS12 en `~/.config/bananas-reparto/firma-android.p12` (+ `.pass`, 600) y en los secretos `ANDROID_KEYSTORE_BASE64`/`ANDROID_KEYSTORE_PASSWORD` del repositorio. Si se pierde, hay que desinstalar e instalar de nuevo.
+- **Icono:** el mico en moto (vista desde arriba, `docs/icono/mico-moto-1.png`) sobre `#023626`. Pendiente: uno de frente cuando APIMart vuelva a dar servicio (`docs/icono/prompt-app.txt`).
+- **Tono:** `public/sonidos/pedido-nuevo-v2.mp3` (segundos 9 a 24 de la canción). Dentro de la app suena en bucle mientras el aviso de pedido nuevo está en pantalla y para al aceptar, rechazar o «luego» (tope 3 min por pedido; `empezarTimbre`/`pararTimbre` en `aviso.ts`).
+- **Avisos con la app cerrada (Firebase):** proyecto `bananas-reparto` (cuenta Konverso, plan Spark, sin Analytics ni Gemini); `android/app/google-services.json`. `PushServicio.java` recibe mensajes solo de datos y construye la notificación: la de pedido nuevo usa el canal `pedidos-nuevos-v1` con el tono (`res/raw/pedido_nuevo.mp3`) y `FLAG_INSISTENT`, así que suena hasta abrirla (tope 3 min); con la app en pantalla no se duplica. `AvisosPlugin.java` ↔ `src/lib/push/nativo.ts` (permiso, token, limpiar). El token se guarda en Clerk (`privateMetadata.reparto.fcm`) por `POST /api/push/fcm`, y el webhook de Konpify manda por FCM HTTP v1 (`src/lib/push/fcm.ts`, sin librerías). Clave de la cuenta de servicio: `FIREBASE_SERVICIO_B64` (Vercel Production, Secret) y `~/.config/bananas-reparto/firebase-servicio.json` (600).
+- **Comprobado:** compilación y firma de la APK, contenido (servicio, puente, canal y tono), clave de Firebase con un envío de solo validación, producción (tono 200, `/api/push/fcm` 401 sin sesión, webhook 401 sin firma, Google oculto solo dentro de la app). **Sin probar en un Android real.**
+
 ## Estado
 
 **Todas las fases están hechas y el informe final está escrito.** Lo que queda depende de Stiven: `BLOQUEOS.md`.
