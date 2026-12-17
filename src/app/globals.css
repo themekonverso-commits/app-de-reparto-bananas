@@ -57,3 +57,16 @@ body {
     animation: none;
   }
 }
+
+/* Botones que aparecen sobre el mapa (p. ej. «Centrar»): entran desde un poco más pequeños. */
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[entrar"] {
+    animation: none;
+  }
+}
