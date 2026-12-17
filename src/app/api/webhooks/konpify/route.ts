@@ -24,9 +24,17 @@ export async function POST(req: Request) {
 
   let enviados = 0;
   if (aviso.topic === "deliveries/assigned") {
-    enviados = await avisarRepartidor(repartidor, { titulo: "Pedido nuevo", cuerpo: "Abre la app para verlo y aceptarlo.", etiqueta: "pedido-nuevo" });
+    enviados = await avisarRepartidor(
+      repartidor,
+      { titulo: "Pedido nuevo", cuerpo: "Abre la app para verlo y aceptarlo.", etiqueta: "pedido-nuevo" },
+      { tipo: "pedido_nuevo", titulo: "🍌 Pedido nuevo", cuerpo: "Toca para verlo y aceptarlo." },
+    );
   } else if (aviso.topic === "deliveries/unassigned") {
-    enviados = await avisarRepartidor(repartidor, { titulo: "Un pedido ya no es tuyo", cuerpo: "banana's lo ha reasignado o cancelado.", etiqueta: "pedido-quitado" });
+    enviados = await avisarRepartidor(
+      repartidor,
+      { titulo: "Un pedido ya no es tuyo", cuerpo: "banana's lo ha reasignado o cancelado.", etiqueta: "pedido-quitado" },
+      { tipo: "pedido_quitado", titulo: "Un pedido ya no es tuyo", cuerpo: "banana's lo ha reasignado o cancelado." },
+    );
   }
   return Response.json({ ok: true, enviados });
 }

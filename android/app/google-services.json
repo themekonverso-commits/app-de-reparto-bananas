@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "641769930897",
+    "project_id": "bananas-reparto",
+    "storage_bucket": "bananas-reparto.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:641769930897:android:f11939ebbb11da1cc5ff30",
+        "android_client_info": {
+          "package_name": "com.bananasfresh.reparto"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnD7Cz7Rj6Qha-g8QSjIuq6wqdjqT-OpQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
