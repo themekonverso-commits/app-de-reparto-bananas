@@ -32,8 +32,8 @@ export default function Menu({ actual, onIr }: { actual: Pantalla; onIr(p: Panta
 
   return (
     <>
-      <button ref={boton} onClick={() => setAbierto(true)} aria-label="Abrir el menú" aria-expanded={abierto} className="-ml-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-crema">
-        <IconoMenu className="h-7 w-7" aria-hidden />
+      <button ref={boton} onClick={() => setAbierto(true)} aria-label="Abrir el menú" aria-expanded={abierto} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-tinta">
+        <IconoMenu className="h-6 w-6" aria-hidden />
       </button>
       {abierto && (
         <div className="fixed inset-0 z-[90]">

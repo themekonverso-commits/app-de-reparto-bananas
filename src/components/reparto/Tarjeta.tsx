@@ -22,7 +22,7 @@ export default function Tarjeta({ entrega: e, zonaHoraria, ocupada, pendiente = 
   const calle = e.details_visible ? direccion(e.address).calle : "";
 
   return (
-    <article className={`rounded-3xl bg-white p-4 shadow-sm ${nueva ? "ring-2 ring-sol" : ""}`}>
+    <article className={`rounded-3xl border border-neutral-200 bg-white p-4 ${nueva ? "ring-2 ring-sol" : ""}`}>
       <button onClick={onAbrir} className="flex w-full items-start gap-3 text-left" aria-label={`Abrir el pedido ${e.order.name}`}>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-600">

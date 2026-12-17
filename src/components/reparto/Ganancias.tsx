@@ -7,8 +7,7 @@ import { ErrorReparto, reparto } from "@/lib/reparto/cliente";
 import { guardarCopia, leerCopia } from "@/lib/reparto/copia";
 import { euros, zona } from "@/lib/reparto/formato";
 import { diaEn, nombreDia, PERIODOS, resumir, type Ganancias as Datos, type Periodo } from "@/lib/reparto/ganancias";
-
-const COPIA = "reparto-ganancias-v1";
+import { COPIA_GANANCIAS as COPIA } from "@/lib/reparto/useGananciasHoy";
 
 /** Escala «redonda» para el eje: 3, 5, 10, 15, 20, 30, 50… euros. */
 function tope(maxCents: number): number {

@@ -14,6 +14,12 @@ type Props = {
   children?: React.ReactNode;
   /** Alto de la parte visible con el panel recogido: lo que flota sobre el mapa va justo encima. */
   onPeekHeight?(px: number): void;
+  /** Hueco que se deja arriba al abrirlo (lo que flota sobre el mapa). */
+  topGap?: string;
+  /** Nombre del panel para los lectores de pantalla. */
+  label?: string;
+  /** Texto del asa para el teclado. */
+  handleLabels?: [abrir: string, cerrar: string];
 };
 
 /** Curva y duración de iOS para hojas: sale rápido y frena suave. */
@@ -27,7 +33,7 @@ const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
  * Todo el panel se dibuja siempre y lo que no cabe queda por debajo de la pantalla
  * (translateY = alto del contenido extra), así la animación es solo un transform.
  */
-export default function NavSheet({ open, onOpenChange, header, peek, children, onPeekHeight }: Props) {
+export default function NavSheet({ open, onOpenChange, header, peek, children, onPeekHeight, topGap = "11.5rem", label = "Panel del viaje", handleLabels = ["Ver paradas y detalles", "Ocultar paradas y detalles"] }: Props) {
   const peekRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [bodyH, setBodyH] = useState(0);
@@ -114,7 +120,7 @@ export default function NavSheet({ open, onOpenChange, header, peek, children, o
         />
       )}
       <section
-        aria-label="Panel del viaje"
+        aria-label={label}
         className="absolute inset-x-0 bottom-0 z-20 motion-reduce:transition-none!"
         style={{ transform: `translate3d(0, ${y}px, 0)`, transition: dragging ? "none" : `transform 450ms ${EASE}` }}
       >
@@ -127,7 +133,7 @@ export default function NavSheet({ open, onOpenChange, header, peek, children, o
                 onClick={(e) => e.detail === 0 && expandable && onOpenChange(!open)}
                 tabIndex={expandable ? 0 : -1}
                 aria-expanded={open}
-                aria-label={open ? "Ocultar paradas y detalles" : "Ver paradas y detalles"}
+                aria-label={open ? handleLabels[1] : handleLabels[0]}
                 className="flex h-7 w-full items-center justify-center"
               >
                 <span className={`h-1.5 w-11 rounded-full ${expandable ? "bg-neutral-300" : "bg-transparent"}`} />
@@ -141,7 +147,7 @@ export default function NavSheet({ open, onOpenChange, header, peek, children, o
             inert={!open}
             aria-hidden={!open}
             // Abierto, el panel nunca sube tanto como para tapar el banner de la maniobra (~11 rem arriba).
-            style={{ maxHeight: `max(9rem, calc(100dvh - ${peekH}px - 11.5rem))` }}
+            style={{ maxHeight: `max(9rem, calc(100dvh - ${peekH}px - ${topGap}))` }}
             className="overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
             {children}
           </div>

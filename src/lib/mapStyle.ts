@@ -20,7 +20,10 @@ export function getProtocol(): Protocol {
   return protocol;
 }
 
-export function buildStyle(archive: PMTiles): StyleSpecification {
+/** Gris claro, calles blancas y etiquetas discretas, como el mapa de las apps de reparto. */
+export type MapFlavor = "light" | "grayscale";
+
+export function buildStyle(archive: PMTiles, flavor: MapFlavor = "grayscale"): StyleSpecification {
   const origin = window.location.origin;
   return {
     version: 8,
@@ -33,7 +36,7 @@ export function buildStyle(archive: PMTiles): StyleSpecification {
         attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> · <a href="https://protomaps.com" target="_blank">Protomaps</a>',
       },
     },
-    layers: layers("protomaps", namedFlavor("light"), { lang: "es" }),
+    layers: layers("protomaps", namedFlavor(flavor), { lang: "es" }),
   };
 }
 

@@ -52,6 +52,8 @@ export type RepartoNav = {
   onFail(stop: Stop, reason: string): Promise<boolean>;
   /** Panel de «Ruta terminada». */
   finished: React.ReactNode;
+  /** Píldora que flota arriba, bajo el banner (lo ganado hoy). */
+  isla?: React.ReactNode;
 };
 
 export default function NavigationView({ onExit, reparto }: { onExit: () => void; reparto?: RepartoNav }) {
@@ -532,6 +534,7 @@ export default function NavigationView({ onExit, reparto }: { onExit: () => void
         <div className="pointer-events-auto mx-auto max-w-md">
           <ManeuverBanner state={nav} finished={finished} gpsError={gpsProblem} home={Boolean(target?.home)} />
         </div>
+        {reparto?.isla && <div className="mx-auto mt-2 flex max-w-md justify-center">{reparto.isla}</div>}
         <div className="pointer-events-auto mx-auto mt-2 flex max-w-md flex-col items-end gap-2">
           <RoundButton label={muted ? "Activar voz" : "Silenciar voz"} onClick={() => setMutedState((m) => !m)}>
             {muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}

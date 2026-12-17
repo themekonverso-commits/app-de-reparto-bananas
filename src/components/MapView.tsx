@@ -1,11 +1,12 @@
 "use client";
 
-import { LngLatBounds, Map as MapLibreMap, Marker, type GeoJSONSource } from "maplibre-gl";
+import { LngLatBounds, Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { LocateFixed } from "lucide-react";
 import { FileSource, PMTiles } from "pmtiles";
 import { useEffect, useRef, useState } from "react";
-import { BRAND, buildStyle, getProtocol } from "@/lib/mapStyle";
+import { addRouteLayers, paintRoute } from "@/lib/mapRoute";
+import { buildStyle, getProtocol } from "@/lib/mapStyle";
 import { MAP_BOUNDS, MAP_URL } from "@/lib/offlineMap";
 import { myLocationDot, type MyLocation } from "@/lib/useMyLocation";
 import { useRouteShape } from "@/lib/useRouteShape";
@@ -51,46 +52,7 @@ export default function MapView({ offlineFile, me }: Props) {
     });
     // Sin botones de zoom: se mueve con un dedo y se amplía pellizcando con dos.
     map.on("load", () => {
-      map.addSource("route", { type: "geojson", data: emptyCollection() });
-      map.addSource("stops", { type: "geojson", data: emptyCollection() });
-      map.addLayer({
-        id: "route-line",
-        type: "line",
-        source: "route",
-        filter: ["==", ["get", "kind"], "straight"],
-        paint: { "line-color": BRAND, "line-width": 3, "line-opacity": 0.6, "line-dasharray": [2, 1.5] },
-      });
-      map.addLayer({
-        id: "route-road",
-        type: "line",
-        source: "route",
-        filter: ["==", ["get", "kind"], "road"],
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": BRAND, "line-width": 5, "line-opacity": 0.85 },
-      });
-      map.addLayer({
-        id: "stops-circle",
-        type: "circle",
-        source: "stops",
-        paint: {
-          "circle-radius": 13,
-          "circle-color": ["case", ["==", ["get", "kind"], "start"], "#14201d", BRAND],
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 2,
-        },
-      });
-      map.addLayer({
-        id: "stops-label",
-        type: "symbol",
-        source: "stops",
-        layout: {
-          "text-field": ["get", "label"],
-          "text-font": ["Noto Sans Medium"],
-          "text-size": 12,
-          "text-allow-overlap": true,
-        },
-        paint: { "text-color": "#ffffff" },
-      });
+      addRouteLayers(map);
       mapRef.current = map;
       setReady(true);
     });
@@ -123,21 +85,7 @@ export default function MapView({ offlineFile, me }: Props) {
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    (m.getSource("stops") as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features: points.map((p) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [p.location.lng, p.location.lat] },
-        properties: { label: p.label, kind: p.kind },
-      })),
-    });
-    (m.getSource("route") as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features:
-        line.length >= 2
-          ? [{ type: "Feature", geometry: { type: "LineString", coordinates: line.map(([lat, lng]) => [lng, lat]) }, properties: { kind: onRoads ? "road" : "straight" } }]
-          : [],
-    });
+    paintRoute(m, points, line, onRoads);
   }, [points, line, onRoads, ready]);
 
   // Encuadrar todas las paradas cuando cambia el conjunto de puntos.
@@ -165,8 +113,4 @@ export default function MapView({ offlineFile, me }: Props) {
       )}
     </div>
   );
-}
-
-function emptyCollection(): GeoJSON.FeatureCollection {
-  return { type: "FeatureCollection", features: [] };
 }

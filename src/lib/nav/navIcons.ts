@@ -33,7 +33,8 @@ export const NAV_ICON_SIZES: { id: NavIconSize; label: string }[] = [
   { id: "l", label: "Grande" },
 ];
 
-export const DEFAULT_NAV_ICON: NavIconStyle = { icon: "mico", color: "#0F6B4E", size: "m" };
+// Por defecto, la flecha azul de las apps de navegación (el mico sigue en Capas del mapa).
+export const DEFAULT_NAV_ICON: NavIconStyle = { icon: "arrow", color: "#1a73e8", size: "l" };
 
 /** El mico de banana's en su moto, visto desde arriba (docs/icono/). Alto en px a tamaño mediano y proporción ancho/alto. */
 const MICO = { alto: 60, proporcion: 107 / 192 };

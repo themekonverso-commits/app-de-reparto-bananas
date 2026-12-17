@@ -1,6 +1,7 @@
 "use client";
 
 import { SignOutButton, UserButton } from "@clerk/nextjs";
+import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorReparto, vincular, type Yo } from "@/lib/reparto/cliente";
@@ -10,8 +11,6 @@ import Ganancias from "./reparto/Ganancias";
 import Menu, { type Pantalla } from "./reparto/Menu";
 
 type Estado = { fase: "cargando" } | { fase: "dentro"; yo: Yo } | { fase: "sin-alta" } | { fase: "error"; mensaje: string };
-
-const VEHICULO: Record<string, string> = { moto: "en moto", coche: "en coche", bici: "en bici", a_pie: "a pie" };
 
 /** Pantalla de inicio: comprueba con banana's quién eres y te deja entrar (o te dice que no estás dado de alta). */
 export default function Inicio() {
@@ -39,26 +38,31 @@ export default function Inicio() {
   }, [entrar]);
 
   if (estado.fase === "dentro") {
-    const { courier, store } = estado.yo;
+    const { store } = estado.yo;
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col">
-        <header className="flex items-center gap-3 bg-brand-dark px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 text-crema">
-          <Menu actual={pantalla} onIr={setPantalla} />
-          <Image src="/marca/mico.webp" alt="" width={44} height={44} className="h-11 w-11 rounded-full ring-2 ring-sol" />
-          <div className="min-w-0 flex-1">
-            <p className="font-titulo text-xl leading-tight font-extrabold text-sol">Hola, {courier.name.split(" ")[0]}</p>
-            <p className="truncate text-sm text-crema/80">
-              {store.name} · {VEHICULO[courier.vehicle] ?? courier.vehicle}
-            </p>
+      <main className="flex min-h-dvh w-full flex-1 flex-col">
+        {/* La pantalla principal siempre está montada: sigue consultando y suena aunque estés en Ganancias. */}
+        <Bandeja
+          zonaHoraria={store.timezone}
+          salidaTienda={store.start ? { label: store.start.label ?? store.name, location: { lat: store.start.lat, lng: store.start.lng } } : null}
+          menu={<Menu actual={pantalla} onIr={setPantalla} />}
+          // El botón de la cuenta mide 28 px: se le da un área de toque de 48.
+          cuenta={<UserButton appearance={{ elements: { userButtonTrigger: { width: 48, height: 48, justifyContent: "center" } } }} />}
+          onGanancias={() => setPantalla("ganancias")}
+        />
+        {pantalla === "ganancias" && (
+          <div className="fixed inset-0 z-40 flex justify-center overflow-y-auto bg-crema">
+            <div className="flex w-full max-w-md flex-col">
+              <header className="sticky top-0 z-10 flex items-center gap-2 bg-brand-dark px-2 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 text-crema">
+                <button onClick={() => setPantalla("pedidos")} aria-label="Volver al mapa" className="flex h-12 w-12 items-center justify-center rounded-full">
+                  <ArrowLeft className="h-6 w-6" aria-hidden />
+                </button>
+                <h1 className="font-titulo text-xl font-extrabold text-sol">Ganancias</h1>
+              </header>
+              <Ganancias zonaHoraria={store.timezone} />
+            </div>
           </div>
-          {/* El botón de la cuenta mide 28 px: se le da un área de toque de 48. */}
-          <UserButton appearance={{ elements: { userButtonTrigger: { width: 48, height: 48, justifyContent: "center" } } }} />
-        </header>
-        {/* La bandeja sigue montada en «Ganancias»: así sigue consultando y suena si entra un pedido. */}
-        <div className={pantalla === "pedidos" ? "contents" : "hidden"}>
-          <Bandeja zonaHoraria={store.timezone} salidaTienda={store.start ? { label: store.start.label ?? store.name, location: { lat: store.start.lat, lng: store.start.lng } } : null} />
-        </div>
-        {pantalla === "ganancias" && <Ganancias zonaHoraria={store.timezone} />}
+        )}
       </main>
     );
   }
