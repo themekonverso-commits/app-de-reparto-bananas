@@ -14,10 +14,16 @@ const config: CapacitorConfig = {
   server: {
     url: "https://bananas-reparto.vercel.app",
     cleartext: false,
+    // El inicio de sesión (Clerk) pasa por su propio dominio al abrir la app sin sesión.
+    // Sin esto, Android lo abría en Chrome y la sesión se quedaba fuera de la app.
+    // Google no se permite aquí: no deja iniciar sesión dentro de apps; en la app se entra con código por email.
+    allowNavigation: ["informed-stud-809.clerk.accounts.dev", "*.clerk.accounts.dev"],
   },
   android: {
     // La app solo navega por su propio dominio; lo demás se abre en el navegador.
     allowMixedContent: false,
+    // Marca para que la web sepa que está dentro de la app (src/lib/app-nativa.ts).
+    appendUserAgent: "BananasRepartoApp",
   },
 };
 
