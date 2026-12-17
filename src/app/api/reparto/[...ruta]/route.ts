@@ -10,7 +10,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 // Solo estas rutas: nada de reenviar direcciones arbitrarias.
 const RUTAS: Record<string, RegExp> = {
   GET: new RegExp(`^(yo|entregas|entregas/${UUID}|ruta|ganancias)$`),
-  POST: new RegExp(`^(vincular|ruta/iniciar|entregas/${UUID}/(aceptar|recoger|rechazar|llegar|cobrar|entregar|fallar))$`),
+  POST: new RegExp(`^(vincular|conexion|ruta/iniciar|entregas/${UUID}/(aceptar|recoger|rechazar|llegar|cobrar|entregar|fallar))$`),
   PUT: /^ruta\/orden$/,
 };
 

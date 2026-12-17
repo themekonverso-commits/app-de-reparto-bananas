@@ -44,6 +44,7 @@ export default function Inicio() {
         {/* La pantalla principal siempre está montada: sigue consultando y suena aunque estés en Ganancias. */}
         <Bandeja
           zonaHoraria={store.timezone}
+          conectadoAlEntrar={estado.yo.courier.online ?? false}
           salidaTienda={store.start ? { label: store.start.label ?? store.name, location: { lat: store.start.lat, lng: store.start.lng } } : null}
           menu={<Menu actual={pantalla} onIr={setPantalla} />}
           // El botón de la cuenta mide 28 px: se le da un área de toque de 48.

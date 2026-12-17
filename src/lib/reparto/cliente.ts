@@ -1,7 +1,8 @@
 /** Cliente de la API de reparto (a través del servidor de la app, /api/reparto/…). */
 
 export type Yo = {
-  courier: { id: string; name: string; phone: string | null; email: string; vehicle: string };
+  /** online: conectado en la app (solo a los conectados les asigna pedidos banana's). */
+  courier: { id: string; name: string; phone: string | null; email: string; vehicle: string; online?: boolean };
   store: { name: string; currency: string; timezone: string; ready_on: "aceptar" | "recoger"; start: { label: string | null; lat: number; lng: number } | null };
 };
 
