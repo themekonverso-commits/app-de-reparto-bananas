@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorReparto, vincular, type Yo } from "@/lib/reparto/cliente";
 import { COPIA_YO, guardarCopia, leerCopia } from "@/lib/reparto/copia";
 import Bandeja from "./reparto/Bandeja";
+import Ganancias from "./reparto/Ganancias";
+import Menu, { type Pantalla } from "./reparto/Menu";
 
 type Estado = { fase: "cargando" } | { fase: "dentro"; yo: Yo } | { fase: "sin-alta" } | { fase: "error"; mensaje: string };
 
@@ -14,6 +16,7 @@ const VEHICULO: Record<string, string> = { moto: "en moto", coche: "en coche", b
 /** Pantalla de inicio: comprueba con banana's quién eres y te deja entrar (o te dice que no estás dado de alta). */
 export default function Inicio() {
   const [estado, setEstado] = useState<Estado>({ fase: "cargando" });
+  const [pantalla, setPantalla] = useState<Pantalla>("pedidos");
 
   const entrar = useCallback(async () => {
     setEstado({ fase: "cargando" });
@@ -40,6 +43,7 @@ export default function Inicio() {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col">
         <header className="flex items-center gap-3 bg-brand-dark px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 text-crema">
+          <Menu actual={pantalla} onIr={setPantalla} />
           <Image src="/marca/mico.webp" alt="" width={44} height={44} className="h-11 w-11 rounded-full ring-2 ring-sol" />
           <div className="min-w-0 flex-1">
             <p className="font-titulo text-xl leading-tight font-extrabold text-sol">Hola, {courier.name.split(" ")[0]}</p>
@@ -50,7 +54,11 @@ export default function Inicio() {
           {/* El botón de la cuenta mide 28 px: se le da un área de toque de 48. */}
           <UserButton appearance={{ elements: { userButtonTrigger: { width: 48, height: 48, justifyContent: "center" } } }} />
         </header>
-        <Bandeja zonaHoraria={store.timezone} salidaTienda={store.start ? { label: store.start.label ?? store.name, location: { lat: store.start.lat, lng: store.start.lng } } : null} />
+        {/* La bandeja sigue montada en «Ganancias»: así sigue consultando y suena si entra un pedido. */}
+        <div className={pantalla === "pedidos" ? "contents" : "hidden"}>
+          <Bandeja zonaHoraria={store.timezone} salidaTienda={store.start ? { label: store.start.label ?? store.name, location: { lat: store.start.lat, lng: store.start.lng } } : null} />
+        </div>
+        {pantalla === "ganancias" && <Ganancias zonaHoraria={store.timezone} />}
       </main>
     );
   }

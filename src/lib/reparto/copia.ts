@@ -45,7 +45,7 @@ export const COPIA_YO = "reparto-yo-v1";
 /** Al salir de la cuenta: nada del reparto se queda en el móvil. */
 export function borrarCopias() {
   try {
-    for (const k of [COPIA_ENTREGAS, COPIA_RUTA, COPIA_YO, "reparto-geo-v1", "reparto-route", "reparto-orden-manual"]) localStorage.removeItem(k);
+    for (const k of [COPIA_ENTREGAS, COPIA_RUTA, COPIA_YO, "reparto-geo-v1", "reparto-route", "reparto-orden-manual", "reparto-ganancias-v1"]) localStorage.removeItem(k);
   } catch {
     // nada que borrar
   }

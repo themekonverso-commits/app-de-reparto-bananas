@@ -5,7 +5,7 @@
 //   primero la copia guardada, porque nunca cambian.
 // - El archivo del mapa (.pmtiles) NO pasa por aquí: lo guarda la propia app al pulsar
 //   "Descargar mapa", y se lee con peticiones parciales que este caché no sabe servir.
-const VERSION = "v7";
+const VERSION = "v8";
 const SHELL_CACHE = `reparto-shell-${VERSION}`;
 // Con conexión se espera a la red (una página vieja pediría archivos que ya no existen);
 // solo si no responde en este tiempo se usa la copia guardada.
