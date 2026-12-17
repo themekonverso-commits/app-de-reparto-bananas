@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Punto de salida de la ruta: casa verde de banana's sobre círculo amarillo. -->
+  <circle cx="32" cy="32" r="29" fill="#FFC20E" stroke="#023626" stroke-width="4"/>
+  <path d="M32 15 L50 30 H45 V47 H36 V37 H28 V47 H19 V30 H14 Z" fill="#023626" stroke="#023626" stroke-width="2" stroke-linejoin="round"/>
+</svg>

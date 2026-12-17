@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <path id="b" d="M6.5 20 C 5 45, 27 61, 46 53.5 C 56.5 49, 59.5 35, 55.2 16 C 54.2 12.6, 48.6 12.4, 47 15.6 C 48.6 30.5, 41 37.6, 30.5 37.2 C 20.5 36.8, 15.4 29.5, 14.6 19.2 C 14.2 15.2, 7.2 15.2, 6.5 20 Z"/>
+    <clipPath id="c"><use href="#b"/></clipPath>
+  </defs>
+  <!-- Destino de la ruta: la banana de banana's con borde blanco para leerse sobre el mapa gris. -->
+  <path d="M47.2 16.5 L49.4 5.2 L55.4 5.8 L54.6 17 Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  <use href="#b" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  <use href="#b" fill="none" stroke="#023626" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M47.2 16.5 L49.4 5.2 L55.4 5.8 L54.6 17 Z" fill="#7A5514"/>
+  <path d="M48.9 4.2 L56 4.9 L55.7 7.6 L48.6 6.9 Z" fill="#4A3209"/>
+  <use href="#b" fill="#E39B00"/>
+  <g clip-path="url(#c)">
+    <use href="#b" fill="#FFC20E" transform="translate(-1.6 -3.4)"/>
+    <path d="M16.5 27.5 C 19.5 37, 26.5 42.6, 35.5 42.8" fill="none" stroke="#FFE37E" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M6.5 20 C 7 15.4, 14 15.2, 14.6 19.2 L 14.8 21.6 L 6.6 22.6 Z" fill="#5A3D0C"/>
+</svg>
