@@ -46,7 +46,7 @@ móvil ──► /api/reparto/…  (servidor de esta app)  ──►  Konpify /a
 | `KONPIFY_WEBHOOK_SECRET` | Secreto de firma del webhook de Konpify que dispara los avisos |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAP_ID` | Opcionales. Sin ellas se usa el mapa propio |
 
-Hoy la clave es la de la tienda de pruebas `pruebas-reparto`. Para pasar a la tienda real: crear una clave «App de reparto» en la tienda banana's, guardar en ella los datos de Clerk y cambiar la variable en Vercel.
+Desde el 2026-12-17, en producción (Vercel) la clave y el secreto del webhook son los de la tienda **banana's**; en local (`.env.local`) siguen los de `pruebas-reparto`. Los repartidores se dan de alta en Konpify › Configuración › Repartidores o con `scripts/reparto/alta-tienda.mts` del repo de Konpify. Entran con «Continuar con Google» y el mismo Gmail dado de alta: la cuenta se crea sola y se une al repartidor por el email.
 
 ## Pruebas
 

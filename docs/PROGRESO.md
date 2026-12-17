@@ -227,6 +227,15 @@ Tests 129/129, `tsc` y `eslint` limpios. Sin desbordes a 390 y 1440 px. Publicad
 - `tienda-pruebas.mts` admite `--repartidor 2` y `--reasignar <número>`.
 - Documentos: `GUIA-REPARTIDOR.md`, `GUIA-PANEL.md`, `INFORME-FINAL.md`, `README.md`, `BLOQUEOS.md` (el primero ahora es encender la tienda real) y los `CLAUDE.md`.
 
+## Después de la entrega: tienda real encendida (2026-12-17)
+
+- Repartidores en la tienda banana's (`banana-s`): Stiven <jhoinerbedoya11@gmail.com>, Anderson <ajcastillo0898@gmail.com>, Daniel <apontecortesdaniel@gmail.com>, los tres en moto. Script `scripts/reparto/alta-tienda.mts` de Konpify (ensayo con `--ensayo`).
+- Ajustes: «Listo» al aceptar; salida Calle Relampaguito 8 (portal según CartoCiudad, 37.398943, -5.960995); Clerk de desarrollo; origen `https://bananas-reparto.vercel.app`.
+- Clave «App de reparto» de banana's en `~/.config/konpify/banana-s-reparto-app` y webhook `deliveries/assigned` + `deliveries/unassigned` hacia la app, con su secreto en `~/.config/konpify/banana-s-webhook` (los dos 600).
+- Vercel (Production): `KONPIFY_CLAVE_REPARTO` y `KONPIFY_WEBHOOK_SECRET` cambiadas a las de banana's (aprobado por Stiven) y app publicada. `.env.local` sigue con `pruebas-reparto`: en local se prueba con la tienda de pruebas.
+- Comprobado: el repartidor de prueba recibe «Tu cuenta no está dada de alta en banana's» (403 `no_eres_repartidor`), el webhook firmado con el secreto de banana's da 200, la pantalla de entrar ofrece «Continuar con Google» y la web de banana's sigue respondiendo.
+- Al crear el webhook, Konpify dio una vez un error 500 por un corte de conexión con Neon (`ECONNRESET`); no se guardó nada y al repetir salió bien.
+
 ## Estado
 
 **Todas las fases están hechas y el informe final está escrito.** Lo que queda depende de Stiven: `BLOQUEOS.md`.
