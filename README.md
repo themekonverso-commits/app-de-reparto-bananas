@@ -26,6 +26,10 @@ móvil ──► /api/reparto/…  (servidor de esta app)  ──►  Konpify /a
 - El webhook se crea en Konpify › Configuración › Webhooks de la tienda, con la URL `https://<dominio>/api/webhooks/konpify`; el secreto que enseña va en `KONPIFY_WEBHOOK_SECRET`.
 - En iPhone los avisos solo existen con la app añadida a la pantalla de inicio.
 
+## Ganancias
+
+Menú de hamburguesa (`src/components/reparto/Menu.tsx`) › **Ganancias** (`Ganancias.tsx`). Lee `GET /api/reparto/ganancias?dias=30` (Konpify: lo ganado en cada entrega, sin datos del cliente) y calcula en el móvil hoy, 7, 15 y 30 días por días de calendario de la tienda (`src/lib/reparto/ganancias.ts`). El pago por entrega se fija en Konpify › Configuración › Repartidores.
+
 ## Sin conexión
 
 - Cada paso (aceptar, rechazar, llegar, cobrar, entregar, no entregado) pasa por la cola de `src/lib/reparto/cola.ts`: se guarda en IndexedDB (`reparto-cola`) con su `Idempotency-Key`, se intenta enviar y, sin señal, queda «Pendiente de enviar» y sale solo al volver (evento `online`, vuelta a la app, sondeo de 10 s y reintentos de 2 s a 60 s).

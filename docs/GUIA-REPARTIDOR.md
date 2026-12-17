@@ -45,13 +45,25 @@ Consejo: antes de salir, entra en **Ver mi ruta** y toca **Descargar mapa de Sev
 6. **Si no puedes entregar**, toca **No entregado** y elige el motivo (ausente, no contesta, dirección incorrecta…).
 7. **Ruta terminada.** Ves cuántos pedidos has entregado y cuánto llevas cobrado en efectivo y con datáfono. El efectivo se entrega en banana's.
 
-## 5. Si te quedas sin cobertura
+## 5. Ver lo que has ganado
+
+Toca el botón de menú (las tres rayas, arriba a la izquierda) › **Ganancias**.
+
+- Elige **Hoy**, **7 días**, **15 días** o **30 días**.
+- Arriba ves el total ganado, cuántos domicilios y la media.
+- La gráfica enseña lo ganado por horas (hoy) o por días. Toca una barra para ver el detalle.
+- Debajo está la lista de domicilios con lo que ganaste en cada uno.
+- Solo cuentan los pedidos **entregados**. Hoy cada domicilio son 2,99 €.
+
+Para volver a los pedidos: menú › **Pedidos**.
+
+## 6. Si te quedas sin cobertura
 
 - Puedes seguir: lo que hagas se guarda en el móvil y aparece como **Pendiente de enviar**. Se envía solo cuando vuelve la señal. No hace falta repetir nada.
 - Mientras un paso de un pedido está pendiente de enviar, el siguiente paso de **ese** pedido espera. Por ejemplo: si marcas «He llegado» sin señal, podrás cobrar cuando vuelva.
 - Para **iniciar la ruta** o **cambiar el orden** hace falta señal.
 
-## 6. Dudas frecuentes
+## 7. Dudas frecuentes
 
 - **No me suena:** sube el volumen, comprueba que has activado los avisos y, en iPhone, que abres la app desde el icono.
 - **«Este pedido ya no es tuyo»:** banana's se lo ha dado a otro repartidor. No hagas nada con él.

@@ -77,4 +77,11 @@ Formato: fecha · decisión · alternativa descartada · por qué.
 | 71 | 2026-12-17 | Sin e2e de Playwright en el repo | Añadir Playwright como dependencia | La fase lo pide solo «si el proyecto ya lo tiene»; el recorrido sin conexión se hizo con el Playwright del sistema contra producción |
 | 72 | 2026-12-17 | La tienda real de banana's no se enciende en la fase 10: la app sigue apuntando a `pruebas-reparto` | Crear ya la clave y los ajustes en banana's | Faltan los datos reales de los repartidores y no se meten datos de prueba en la tienda real; queda como primer paso de `BLOQUEOS.md` |
 | 73 | 2026-12-17 | La caducidad de 2 horas en producción se da por buena con el test de base de datos | Esperar 2 horas para verla en producción | La regla es una línea de SQL ya probada; en la app los datos se borran al entregar, sin esperar |
+| 74 | 2026-12-17 | El pago se copia en cada entrega al entregarla (trigger) | Calcularlo siempre con el pago actual | Si banana's cambia el precio, lo ya ganado no cambia |
+| 75 | 2026-12-17 | Solo se paga la entrega hecha; «No entregado» y rechazados no cuentan | Pagar también el viaje fallido | Es lo prudente con el dinero; si se quiere pagar el fallido, se añade un segundo importe |
+| 76 | 2026-12-17 | El pago al repartidor es independiente de lo que paga el cliente por el envío | Usar la tarifa de envío del pedido | Hoy el envío al cliente es gratis por lanzamiento y el repartidor cobra igual |
+| 77 | 2026-12-17 | Las entregas anteriores al cambio quedan a 0 € (sin rellenar con 2,99 €) | Rellenarlas | Solo había pedidos de prueba; no se reescribe el pasado |
+| 78 | 2026-12-17 | «Hoy», «7 días»… son días de calendario de la tienda (Madrid), no 24 h hacia atrás | Ventanas móviles de horas | Es como lo cuenta una persona; 7 días = hoy y los 6 anteriores |
+| 79 | 2026-12-17 | Gráfica de barras propia en HTML, una sola serie en el verde de marca, sin leyenda | Una librería de gráficas | Pesa nada, se ve igual sin conexión y la lista de abajo hace de tabla |
+| 80 | 2026-12-17 | La bandeja sigue montada (oculta) mientras se ve «Ganancias» | Desmontarla | Así sigue consultando cada 10 s y suena si entra un pedido |
 

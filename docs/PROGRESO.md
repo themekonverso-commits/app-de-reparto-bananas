@@ -236,6 +236,13 @@ Tests 129/129, `tsc` y `eslint` limpios. Sin desbordes a 390 y 1440 px. Publicad
 - Comprobado: el repartidor de prueba recibe «Tu cuenta no está dada de alta en banana's» (403 `no_eres_repartidor`), el webhook firmado con el secreto de banana's da 200, la pantalla de entrar ofrece «Continuar con Google» y la web de banana's sigue respondiendo.
 - Al crear el webhook, Konpify dio una vez un error 500 por un corte de conexión con Neon (`ECONNRESET`); no se guardó nada y al repetir salió bien.
 
+## Ganancias del repartidor (2026-12-17)
+
+- **Konpify** (migración `20261217120000_reparto_ganancias.sql`, solo altas, aplicada en producción tras la rama de respaldo `respaldo-2026-12-17-ganancias` de Neon, que se borra sola en 7 días): `store_delivery_settings.courier_fee_cents` (pago por entrega de la tienda) y `deliveries.courier_fee_cents`, que un trigger rellena al pasar a «entregada» con el pago vigente. `public.guardar_pago_repartidor` (solo el dueño) y `privado.reparto_ganancias`; ruta `GET /api/v1/reparto/ganancias?dias=1..90`, sin datos del cliente (pedido, zona, hora e importe). Panel: Configuración › Repartidores › «Pago a los repartidores» y «X € ganados en 30 días» por repartidor. Prueba de base de datos nueva (230/230).
+- **App**: menú de hamburguesa (`Menu.tsx`: Pedidos y Ganancias) y pantalla `Ganancias.tsx`: Hoy, 7, 15 y 30 días (días de calendario de la tienda), total, domicilios, media, gráfica de barras por horas (hoy) o por días, y lista de domicilios agrupada por día con lo ganado en cada uno. La bandeja sigue montada para que suene si entra un pedido. Cálculo en `src/lib/reparto/ganancias.ts` (6 pruebas; 157/157). Copia en el teléfono para verla sin conexión.
+- **2,99 € por entrega** en banana's y en `pruebas-reparto`. Las entregas hechas antes del 17-12-2026 a la 01:30 no tienen pago guardado y cuentan 0 €.
+- Comprobado en local contra producción (tienda de pruebas): dos entregas nuevas guardan 299 céntimos; la pantalla enseña 5,98 € hoy, 30 barras en 30 días y el detalle al tocar una barra; sin desbordes a 390 y 1440 px.
+
 ## Estado
 
 **Todas las fases están hechas y el informe final está escrito.** Lo que queda depende de Stiven: `BLOQUEOS.md`.
