@@ -18,6 +18,7 @@ import { NavErrorBoundary } from "../ErrorPanel";
 import FailReasonSheet from "../FailReasonSheet";
 import Ficha from "./Ficha";
 import PanelEntrega from "./PanelEntrega";
+import PedidoEntrante from "./PedidoEntrante";
 import ResumenRuta from "./ResumenRuta";
 import PermisoAvisos from "./PermisoAvisos";
 import RechazarSheet from "./RechazarSheet";
@@ -38,7 +39,6 @@ type Props = {
   menu: ReactNode;
   /** Botón de la cuenta (arriba a la derecha). */
   cuenta: ReactNode;
-  onGanancias(): void;
 };
 
 /**
@@ -46,7 +46,7 @@ type Props = {
  * pedidos (nuevos, en curso y hechos hoy) en un panel que sube desde abajo. Con la app abierta consulta
  * cada 10 s y suena si entra un pedido.
  */
-export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta, onGanancias }: Props) {
+export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta }: Props) {
   const { entregas, cargadoEn, deCopia, error, ocupadas, pendientes, avisoCola, cargar, aceptar, rechazar, fallar, enviarPendientes, cerrarAvisoCola } = useEntregas();
   const enCola = Object.keys(pendientes).length;
   /** Pedido del que se está apuntando por qué no se entregó (desde la ficha). */
@@ -56,6 +56,8 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta, onGan
   const [aviso, setAviso] = useState<string | null>(null);
   const [vista, setVista] = useState<"bandeja" | "ruta" | "navegar">("bandeja");
   const [hoja, setHoja] = useState(false);
+  /** Pedidos nuevos cuyo aviso se ha cerrado con «luego»: siguen en la lista. */
+  const [luego, setLuego] = useState<Set<string>>(() => new Set());
   const [abajo, setAbajo] = useState(120);
   const conocidas = useRef<Set<string> | null>(null);
 
@@ -67,16 +69,13 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta, onGan
     // La primera carga no suena: solo lo que llega después.
     if (conocidas.current) {
       const nuevas = nuevasAsignadas(conocidas.current, lista);
-      if (nuevas.length) {
-        avisarPedidoNuevo(nuevas.length, zona(nuevas[0].area));
-        setHoja(true);
-      }
-    } else if (lista.some((e) => e.status === "asignada")) setHoja(true);
+      // El aviso grande (PedidoEntrante) sale solo; el panel no se abre.
+      if (nuevas.length) avisarPedidoNuevo(nuevas.length, zona(nuevas[0].area));
+    }
     conocidas.current = new Set(lista.map((e) => e.id));
   }, [cargar, enviarPendientes]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- la respuesta llega de la red
     void consultar();
     const t = setInterval(() => document.visibilityState === "visible" && void consultar(), CADA_MS);
     const alVolver = () => document.visibilityState === "visible" && void consultar();
@@ -113,7 +112,8 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta, onGan
   const paraRechazar = rechazando ? entregas.find((e) => e.id === rechazando) : undefined;
   const sesionCaducada = error?.estado === 401;
   const hoy = useGananciasHoy(zonaHoraria, hechos.length);
-  const isla = <IslaGanancias cents={hoy?.cents ?? null} moneda={hoy?.moneda ?? "EUR"} onAbrir={onGanancias} />;
+  const entrante = nuevos.find((e) => !luego.has(e.id));
+  const isla = <IslaGanancias cents={hoy?.cents ?? null} entregas={hoy?.entregas ?? null} moneda={hoy?.moneda ?? "EUR"} />;
   const titulo =
     cargadoEn === null && !error
       ? "Conectando…"
@@ -146,7 +146,7 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta, onGan
 
       {/* Arriba, flotando sobre el mapa: menú, lo ganado hoy y la cuenta. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[25] px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-md items-start justify-between gap-3">
           <div className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_3px_12px_rgba(0,0,0,0.25)]">{menu}</div>
           {isla}
           <div className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_3px_12px_rgba(0,0,0,0.25)]">{cuenta}</div>
@@ -295,6 +295,20 @@ export default function Bandeja({ zonaHoraria, salidaTienda, menu, cuenta, onGan
             />
           </NavErrorBoundary>
         </div>
+      )}
+
+      {entrante && !ficha && !paraRechazar && (
+        <PedidoEntrante
+          key={entrante.id}
+          entrega={entrante}
+          cuantos={nuevos.length}
+          fee={hoy?.fee ?? null}
+          tienda={salidaTienda}
+          ocupada={Boolean(ocupadas[entrante.id])}
+          pendiente={Boolean(pendientes[entrante.id])}
+          onAceptar={() => hacer(() => aceptar(entrante.id))}
+          onLuego={() => setLuego((l) => new Set(l).add(entrante.id))}
+        />
       )}
 
       {ficha && (

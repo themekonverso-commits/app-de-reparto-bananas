@@ -14,7 +14,7 @@ const CADA_MS = 60_000;
  * Lo ganado hoy para la isla de arriba del mapa. Se lee al abrir, cada minuto con la app a la vista
  * y cada vez que cambia `refresco` (por ejemplo, al cerrarse una entrega). Sin señal, la última copia.
  */
-export function useGananciasHoy(zona: string, refresco: unknown): { cents: number; entregas: number; moneda: string } | null {
+export function useGananciasHoy(zona: string, refresco: unknown): { cents: number; entregas: number; moneda: string; /** Lo que se gana por domicilio entregado. */ fee: number } | null {
   const [datos, setDatos] = useState<Ganancias | null>(() => leerCopia<Ganancias>(COPIA_GANANCIAS)?.datos ?? null);
   const [ahora, setAhora] = useState(() => new Date());
 
@@ -43,6 +43,6 @@ export function useGananciasHoy(zona: string, refresco: unknown): { cents: numbe
   return useMemo(() => {
     if (!datos) return null;
     const r = resumir(datos.deliveries, "hoy", ahora, zona);
-    return { cents: r.total, entregas: r.entregas, moneda: datos.currency };
+    return { cents: r.total, entregas: r.entregas, moneda: datos.currency, fee: datos.fee_cents };
   }, [datos, ahora, zona]);
 }

@@ -2,7 +2,7 @@
 
 import { LngLatBounds, Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { LocateFixed } from "lucide-react";
+import { LocateFixed, LocateOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { addRouteLayers, paintRoute } from "@/lib/mapRoute";
 import { buildStyle, openArchive } from "@/lib/mapStyle";
@@ -34,7 +34,7 @@ export default function MapaInicio({ abajo, salida }: { abajo: number; salida: L
   const rumbo = useRef(0);
   const [ready, setReady] = useState(false);
   const [seguir, setSeguir] = useState(true);
-  const { location: yo, status } = useMyLocation();
+  const { location: yo, status, retry } = useMyLocation();
   const { points, line, onRoads, pointKey } = useRouteShape();
   const inicio = useRef(salida ?? SEVILLA);
 
@@ -127,10 +127,21 @@ export default function MapaInicio({ abajo, salida }: { abajo: number; salida: L
           <LocateFixed className="h-6 w-6" aria-hidden />
         </button>
       )}
-      {status === "denied" && (
-        <p style={{ bottom: abajo + 16 }} className="absolute left-4 z-[5] max-w-[60%] rounded-2xl bg-white px-3 py-2 text-sm text-tinta shadow-[0_3px_12px_rgba(0,0,0,0.2)]">
-          Sin permiso de ubicación: no se te ve en el mapa.
-        </p>
+      {(status === "denied" || status === "unavailable") && (
+        <div role="alert" style={{ bottom: abajo + 88 }} className="absolute inset-x-4 z-[5] mx-auto max-w-md rounded-2xl bg-white p-3 text-tinta shadow-[0_3px_12px_rgba(0,0,0,0.2)]">
+          <p className="flex items-center gap-2 text-base font-bold">
+            <LocateOff className="h-5 w-5 shrink-0 text-red-700" aria-hidden />
+            Activa la ubicación
+          </p>
+          <p className="mt-1 text-sm text-neutral-700">
+            La app la necesita para guiarte y calcular cuánto tardas en cada pedido. Permítela para esta app en los ajustes del navegador o del teléfono.
+          </p>
+          {status === "denied" && (
+            <button onClick={retry} className="mt-2 min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white">
+              Ya la he activado
+            </button>
+          )}
+        </div>
       )}
     </>
   );

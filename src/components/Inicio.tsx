@@ -48,7 +48,6 @@ export default function Inicio() {
           menu={<Menu actual={pantalla} onIr={setPantalla} />}
           // El botón de la cuenta mide 28 px: se le da un área de toque de 48.
           cuenta={<UserButton appearance={{ elements: { userButtonTrigger: { width: 48, height: 48, justifyContent: "center" } } }} />}
-          onGanancias={() => setPantalla("ganancias")}
         />
         {pantalla === "ganancias" && (
           <div className="fixed inset-0 z-40 flex justify-center overflow-y-auto bg-crema">
