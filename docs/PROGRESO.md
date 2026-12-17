@@ -263,6 +263,14 @@ Tests 129/129, `tsc` y `eslint` limpios. Sin desbordes a 390 y 1440 px. Publicad
 - **Avisos con la app cerrada (Firebase):** proyecto `bananas-reparto` (cuenta Konverso, plan Spark, sin Analytics ni Gemini); `android/app/google-services.json`. `PushServicio.java` recibe mensajes solo de datos y construye la notificación: la de pedido nuevo usa el canal `pedidos-nuevos-v1` con el tono (`res/raw/pedido_nuevo.mp3`) y `FLAG_INSISTENT`, así que suena hasta abrirla (tope 3 min); con la app en pantalla no se duplica. `AvisosPlugin.java` ↔ `src/lib/push/nativo.ts` (permiso, token, limpiar). El token se guarda en Clerk (`privateMetadata.reparto.fcm`) por `POST /api/push/fcm`, y el webhook de Konpify manda por FCM HTTP v1 (`src/lib/push/fcm.ts`, sin librerías). Clave de la cuenta de servicio: `FIREBASE_SERVICIO_B64` (Vercel Production, Secret) y `~/.config/bananas-reparto/firebase-servicio.json` (600).
 - **Comprobado:** compilación y firma de la APK, contenido (servicio, puente, canal y tono), clave de Firebase con un envío de solo validación, producción (tono 200, `/api/push/fcm` 401 sin sesión, webhook 401 sin firma, Google oculto solo dentro de la app). **Sin probar en un Android real.**
 
+## Conectarse, navegación más limpia y mapas con la marca (2026-12-17, publicado)
+
+- **Conectarme / Desconectarme:** botón central del panel de abajo (`Bandeja.tsx`), con un sonido corto y una vibración (`sonarConexion` en `aviso.ts`). Konpify guarda `couriers.online` (migración `20261218120000_reparto_conexion.sql`, `POST /api/v1/reparto/conexion`, `online` en `/yo`) y solo deja asignar pedidos a los conectados: panel, asignación masiva, MCP y `reparto_asignar`. Desconectarse no quita los pedidos en curso. Respaldo previo en Neon: rama `respaldo-2026-12-17-conexion` (se borra sola a los 7 días).
+- **Navegación:** indicación más pequeña, panel en menos líneas, sin la isla de ganancias; sin «He llegado» ni «No entregado» (Konpify deja cobrar y entregar desde «En camino»): cobro en una línea y «Desliza para entregar»; «No se pudo entregar» va en «···». Bajo la calle sale solo `address2` (portal, piso, puerta). El mico en moto es el marcador por defecto (`mapPrefs` v3 migra a todos) y se quitaron los colores del marcador.
+- **La ruta se quita del mapa al entregar** (`paradasCerradas` en `ruta.ts`, suscrito a `useEntregas`).
+- **Mapas de la ruta:** línea `#023626`, puntos amarillos, casa en la salida y banana en el destino (`public/marca/inicio-casa.svg`, `destino-banana.svg`, `mapRoute.ts`).
+- **Isla de ganancias:** ojo para ocultar el importe (se guarda en cada móvil).
+
 ## Estado
 
 **Todas las fases están hechas y el informe final está escrito.** Lo que queda depende de Stiven: `BLOQUEOS.md`.
