@@ -81,9 +81,9 @@ export function DestinationLine({ stop }: { stop: Stop }) {
         )}
       </p>
       {details && (
-        <p className="flex items-center gap-1 text-sm font-medium text-neutral-700">
-          <NotebookPen className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="truncate">{details}</span>
+        <p className="flex items-start gap-1 text-sm font-medium text-neutral-700">
+          <NotebookPen className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span className="line-clamp-2">{details}</span>
         </p>
       )}
     </div>

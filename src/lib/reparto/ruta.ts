@@ -43,14 +43,16 @@ const guardarManual = (rutaId: string | null) => {
 
 /** Una entrega situada → parada del motor de rutas de RutaVoz (el id de la parada es el de la entrega). */
 export function aParada(e: Entrega, s: Situada): Stop {
+  const d = direccion(e.address);
+  // En la navegación: calle y número arriba; debajo, bloque, piso, puerta y código postal, y el pedido.
   return {
     id: e.id,
-    label: direccion(e.address).calle || e.order.name,
+    label: d.calle || e.order.name,
     location: s.location,
     position: "auto",
     serviceMinutes: MINUTOS_POR_PARADA,
     done: false,
-    notes: e.order.name,
+    notes: [d.resto, e.order.name].filter(Boolean).join(" · "),
   };
 }
 

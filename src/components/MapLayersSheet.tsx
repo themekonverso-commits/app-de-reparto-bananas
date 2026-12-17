@@ -3,7 +3,7 @@
 import { Box, Compass, Map as MapIcon, Moon, Mountain, Navigation2, Satellite, Sun, SunMoon, TrafficCone, X } from "lucide-react";
 import { useEffect } from "react";
 import { useMapPrefs, type MapTheme, type MapType, type MapView } from "@/lib/mapPrefs";
-import { NAV_ICON_COLORS, NAV_ICON_SIZES, NAV_ICONS, navIconSvg } from "@/lib/nav/navIcons";
+import { NAV_ICON_SIZES, NAV_ICONS, navIconSvg } from "@/lib/nav/navIcons";
 
 /** Panel de capas: tipo de mapa, vista (3D, 2D, norte arriba), icono de tu posición, tráfico y modo noche. */
 export default function MapLayersSheet({ onClose, navigation = false, offline = false }: { onClose(): void; navigation?: boolean; offline?: boolean }) {
@@ -84,19 +84,6 @@ export default function MapLayersSheet({ onClose, navigation = false, offline = 
               />
               {label}
             </button>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Color del icono">
-          {NAV_ICON_COLORS.map(({ color, label }) => (
-            <button
-              key={color}
-              onClick={() => prefs.set({ iconColor: color })}
-              aria-label={label}
-              aria-pressed={prefs.iconColor === color}
-              title={label}
-              style={{ background: color }}
-              className={`h-8 w-8 rounded-full border-2 border-white shadow ring-2 ${prefs.iconColor === color ? "ring-[#1a73e8]" : "ring-transparent"}`}
-            />
           ))}
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-neutral-100 p-1" role="group" aria-label="Tamaño del icono">

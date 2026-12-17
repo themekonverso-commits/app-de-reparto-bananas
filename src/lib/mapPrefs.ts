@@ -41,7 +41,17 @@ export const useMapPrefs = create<Prefs>()(
       mode: "car",
       set: (p) => set(p),
     }),
-    { name: "reparto-map", version: 2, storage: createJSONStorage(() => localStorage) },
+    {
+      name: "reparto-map",
+      version: 3,
+      storage: createJSONStorage(() => localStorage),
+      // v3: el mico de banana's en su moto pasa a ser el marcador por defecto, también en los móviles que
+      // tenían guardada la flecha de antes (se puede volver a cambiar en «Capas del mapa»).
+      migrate: (guardado, version) => {
+        const p = (guardado ?? {}) as Partial<Prefs>;
+        return (version < 3 ? { ...p, icon: "mico" } : p) as Prefs;
+      },
+    },
   ),
 );
 
